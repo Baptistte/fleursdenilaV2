@@ -7,3 +7,4 @@ api/db/*.sqlite-wal
 api/db/sessions.sqlite
 api/db/*.sql
 images/wetransfer_*/
+api/db/uploads-prod/

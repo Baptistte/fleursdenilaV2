@@ -1,6 +1,16 @@
-/* URL de l'API Fleurs de Nila — bascule automatique selon l'environnement.
-   En local (Live Server, start.sh…) : API sur localhost:3000.
-   En ligne (Netlify) : API hébergée sur Railway. */
-window.API_URL = ['localhost', '127.0.0.1'].includes(location.hostname)
-  ? 'http://localhost:3000'
-  : 'https://fleursdenilav2-production.up.railway.app';
+/* URL de l'API Fleurs de Nila — choisie selon le site qui charge la page.
+   - En local (Live Server, start.sh…)          : API sur localhost:3000
+   - Site de test (Netlify)                       : API de développement
+   - Site de production (fleursdenila.fr, LWS)    : API de production
+   Tant que dev et prod ne sont pas séparés sur Railway, les deux pointent vers la même API. */
+(function () {
+  const API = {
+    local: 'http://localhost:3000',
+    dev: 'https://fleursdenilav2-production.up.railway.app',
+    prod: 'https://fleursdenilav2-production.up.railway.app',
+  };
+  const host = location.hostname;
+  window.API_URL = ['localhost', '127.0.0.1'].includes(host) ? API.local
+    : /(^|\.)fleursdenila\.fr$/.test(host) ? API.prod
+    : API.dev;
+})();

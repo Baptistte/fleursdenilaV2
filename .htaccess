@@ -1,0 +1,54 @@
+# Fleurs de Nila — configuration Apache du site de production (hébergement LWS)
+# Remplace ce que faisait Netlify : HTTPS, adresse unique, URLs sans .html, cache, sécurité.
+
+Options -Indexes
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # 1. Adresse unique : fleursdenila.fr → www.fleursdenila.fr (adresse des balises canonical)
+    RewriteCond %{HTTP_HOST} ^fleursdenila\.fr$ [NC]
+    RewriteRule ^ https://www.fleursdenila.fr%{REQUEST_URI} [R=301,L]
+
+    # 2. HTTPS obligatoire (X-Forwarded-Proto : cas d'un proxy/cache devant Apache)
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # 3. Dossiers et fichiers qui ne doivent jamais être servis (défense en profondeur :
+    #    ils ne sont normalement pas déposés sur le FTP)
+    RewriteRule ^(api|doc|demandeclient|node_modules|\.git|\.github|\.claude)(/|$) - [R=404,L]
+
+    # 4. Adresses sans .html (ex. /prestations → prestations.html), comme sur Netlify
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME}.html -f
+    RewriteRule ^(.+?)/?$ $1.html [L]
+</IfModule>
+
+# Fichiers sensibles : cachés, sources, exports de base, configuration
+<FilesMatch "(^\.|\.(sql|sqlite|sqlite-wal|sqlite-shm|md|lock|gs|sh|log|ini|docx?|psd)$|^(package(-lock)?\.json|tailwind\.config\.js|tailwind-input\.css)$)">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Header always set Strict-Transport-Security "max-age=31536000"
+
+    # Pages, CSS et JS : toujours revalidés (les mises à jour sont visibles tout de suite)
+    <FilesMatch "\.(html|css|js|xml|txt)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+    # Images et polices : 30 jours
+    <FilesMatch "\.(webp|jpe?g|png|gif|svg|ico|woff2?|ttf)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/javascript application/json image/svg+xml
+</IfModule>
