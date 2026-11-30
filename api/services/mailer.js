@@ -262,6 +262,14 @@ function adminEmail() {
   return process.env.ADMIN_NOTIF_EMAIL || DEFAULT_ADMIN_EMAIL;
 }
 
+// Copie cachée de chaque email client vers l'équipe, pour suivre tout le parcours
+// (confirmations, rappels, devis…). MAIL_BCC remplace l'adresse ; MAIL_BCC=none désactive.
+function bccFor(to) {
+  const bcc = process.env.MAIL_BCC === 'none' ? '' : (process.env.MAIL_BCC || adminEmail());
+  const same = String(to).trim().toLowerCase() === String(bcc).trim().toLowerCase();
+  return bcc && !same ? bcc : null;   // pas de doublon pour les emails déjà destinés à l'équipe
+}
+
 async function sendEmail({ template, to, data = {}, orderId = null }) {
   const { subject, html } = renderTemplate(template, data);
   let status = 'simulated', error = null;
@@ -280,6 +288,7 @@ async function sendEmail({ template, to, data = {}, orderId = null }) {
           // Les réponses des clients arrivent dans la boîte de la boutique, pas sur l'adresse d'envoi
           reply_to: process.env.MAIL_REPLY_TO || 'fleursdenila@icloud.com',
           to,
+          ...(bccFor(to) ? { bcc: bccFor(to) } : {}),
           subject,
           html
         })
@@ -355,4 +364,4 @@ function sampleData(template) {
   return base;
 }
 
-module.exports = { adminEmail, TEMPLATES, renderTemplate, sendEmail, sendOrderEmails, orderEmailData, sampleData };
+module.exports = { adminEmail, bccFor, TEMPLATES, renderTemplate, sendEmail, sendOrderEmails, orderEmailData, sampleData };
