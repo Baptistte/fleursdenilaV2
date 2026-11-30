@@ -10,6 +10,8 @@ const PORT = process.env.PORT || 3000;
 
 const allowedOrigins = [
   process.env.FRONTEND_URL,
+  'https://www.fleursdenila.fr',                     // site de production (LWS)
+  'https://fleursdenila.fr',
   'https://fleursdeniladeveloppement.netlify.app',   // front de test (Netlify)
   'http://localhost:5500',
   'http://127.0.0.1:5500'
@@ -42,9 +44,9 @@ app.use((req, res, next) => {
   next();
 });
 
-// Images uploadées depuis l'admin (sur le volume persistant en prod : UPLOADS_DIR=/data/uploads)
+// Images uploadées depuis l'admin (sur le volume persistant en prod, cf. uploadsDir.js)
 const fs = require('fs');
-const UPLOADS_DIR = process.env.UPLOADS_DIR || path.join(__dirname, 'uploads');
+const UPLOADS_DIR = require('./uploadsDir');
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '7d', immutable: true }));
 

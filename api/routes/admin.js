@@ -12,7 +12,7 @@ const { getThresholds, setThreshold } = require('../services/deliveryConfig');
 router.use(requireAdmin);
 
 // ── Upload d'images produits ───────────────────────────────────────────
-const UPLOADS_DIR = process.env.UPLOADS_DIR || path.join(__dirname, '..', 'uploads');
+const UPLOADS_DIR = require('../uploadsDir');
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 const upload = multer({
