@@ -275,7 +275,10 @@ async function sendEmail({ template, to, data = {}, orderId = null }) {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
+          // Expéditeur : adresse du domaine vérifié chez Resend (ex. boutique@fleursdenila.fr)
           from: process.env.MAIL_FROM || 'Fleurs de Nila <onboarding@resend.dev>',
+          // Les réponses des clients arrivent dans la boîte de la boutique, pas sur l'adresse d'envoi
+          reply_to: process.env.MAIL_REPLY_TO || 'fleursdenila@icloud.com',
           to,
           subject,
           html
