@@ -16,6 +16,16 @@ DirectoryIndex index.html
     RewriteCond %{HTTP:X-Forwarded-Proto} !=https
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
+    # Boutique fermée (page « bientôt disponible ») tant que le fichier boutique-fermee.flag
+    # existe à la racine du site : le supprimer (gestionnaire de fichiers LWS) rouvre la boutique.
+    # Aperçu pour l'équipe : ouvrir /boutique/?apercu=fdn-preview (accès gardé 24 h par un cookie).
+    RewriteCond %{QUERY_STRING} (^|&)apercu=fdn-preview(&|$)
+    RewriteRule ^boutique(/|$) - [CO=fdn_apercu:1:.fleursdenila.fr:1440:/:1:1]
+    RewriteCond %{DOCUMENT_ROOT}/boutique-fermee.flag -f
+    RewriteCond %{QUERY_STRING} !(^|&)apercu=fdn-preview(&|$)
+    RewriteCond %{HTTP_COOKIE} !(^|;\s*)fdn_apercu=1
+    RewriteRule ^boutique(/|$) /boutique-en-preparation.html [L]
+
     # 3. Dossiers et fichiers qui ne doivent jamais être servis (défense en profondeur :
     #    ils ne sont normalement pas déposés sur le FTP)
     RewriteRule ^(api|doc|demandeclient|node_modules|\.git|\.github|\.claude)(/|$) - [R=404,L]

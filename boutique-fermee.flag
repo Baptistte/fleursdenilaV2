@@ -1,0 +1,2 @@
+Tant que ce fichier existe sur le site de production (LWS), la boutique affiche la page
+« bientôt disponible » (voir .htaccess). Le supprimer rouvre la boutique.
