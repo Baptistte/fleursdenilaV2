@@ -4,24 +4,7 @@ const db = require('../db/database');
 const { quoteDelivery, thresholdForZone } = require('../deliveryZones');
 const { getThresholds } = require('../services/deliveryConfig');
 const { sendOrderEmails } = require('../services/mailer');
-
-async function getSumUpToken() {
-  const res = await fetch('https://api.sumup.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'client_credentials',
-      client_id: process.env.SUMUP_CLIENT_ID,
-      client_secret: process.env.SUMUP_CLIENT_SECRET
-    })
-  });
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`SumUp token error: ${err}`);
-  }
-  const data = await res.json();
-  return data.access_token;
-}
+const sumup = require('../services/sumup');
 
 router.post('/', async (req, res) => {
   const { customer_name, customer_email, customer_phone, customer_note, cart, slot_id, slot_token, delivery_type, delivery_address } = req.body;
@@ -148,8 +131,7 @@ router.post('/', async (req, res) => {
   const checkoutRef = `FDN-${Date.now()}`;
 
   // ── Mode simulation (SumUp non configuré) ──────────────────────────────
-  const isSim = !process.env.SUMUP_CLIENT_ID || !process.env.SUMUP_CLIENT_SECRET;
-  if (isSim) {
+  if (!sumup.isConfigured()) {
     const createOrder = db.transaction(() => {
       const result = db.prepare(`
         INSERT INTO orders
@@ -188,31 +170,25 @@ router.post('/', async (req, res) => {
 
   // ── Mode production (SumUp configuré) ────────────────────────────────
   try {
-    const token = await getSumUpToken();
-
-    const checkoutRes = await fetch('https://api.sumup.com/v0.1/checkouts', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        checkout_reference: checkoutRef,
+    // Adresse publique de l'API (Railway : https via le proxy, cf. trust proxy)
+    const apiBase = process.env.API_PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
+    let checkout;
+    try {
+      checkout = await sumup.createCheckout({
+        reference: checkoutRef,
         amount: total,
-        currency: 'EUR',
-        merchant_code: process.env.SUMUP_MERCHANT_CODE,
         description: `Commande Fleurs de Nila — ${pricedCart.map(i => i.name).join(', ')}`,
-        redirect_url: `${process.env.FRONTEND_URL}/boutique/confirmation.html`
-      })
-    });
-
-    if (!checkoutRes.ok) {
-      const err = await checkoutRes.json().catch(() => ({}));
-      console.error('SumUp checkout error:', err);
+        redirectUrl: `${process.env.FRONTEND_URL}/boutique/confirmation.html`,
+        returnUrl: `${apiBase}/api/webhook/sumup`
+      });
+    } catch (err) {
+      console.error('SumUp checkout error:', err.message, err.details || '');
       return res.status(502).json({ error: 'Erreur lors de la création du paiement SumUp.' });
     }
-
-    const checkout = await checkoutRes.json();
+    if (!checkout.hosted_checkout_url) {
+      console.error('SumUp : pas de hosted_checkout_url dans la réponse', checkout.id);
+      return res.status(502).json({ error: 'Erreur lors de la création du paiement SumUp.' });
+    }
 
     const inserted = db.prepare(`
       INSERT INTO orders
@@ -241,11 +217,25 @@ router.post('/', async (req, res) => {
 
     // orderId : numéro de commande, mémorisé par le front pour la page de confirmation
     // (le retour SumUp ne le transmet pas)
-    res.json({ checkoutUrl: `https://pay.sumup.com/b2c/${checkout.id}`, orderId: Number(inserted.lastInsertRowid) });
+    res.json({ checkoutUrl: checkout.hosted_checkout_url, orderId: Number(inserted.lastInsertRowid) });
 
   } catch (err) {
     console.error('Checkout error:', err);
     res.status(500).json({ error: 'Erreur serveur lors de la création du paiement.' });
+  }
+});
+
+// Statut d'une commande pour la page de confirmation, au retour du paiement. Si elle est
+// encore « en attente », le statut est revérifié auprès de SumUp (au cas où la notification
+// serveur ne serait pas encore arrivée). Ne renvoie que le statut, aucune donnée client.
+router.get('/status/:id', async (req, res) => {
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(parseInt(req.params.id));
+  if (!order) return res.status(404).json({ error: 'Commande introuvable' });
+  try {
+    res.json({ status: await sumup.syncOrderPayment(order) });
+  } catch (err) {
+    console.error('Statut SumUp indisponible :', err.message);
+    res.json({ status: order.status });
   }
 });
 

@@ -27,7 +27,7 @@ app.use(cors({
   },
   credentials: true
 }));
-// Le webhook SumUp a besoin du corps brut (signature HMAC) : il n'est pas parsé ici
+// Le webhook SumUp a son propre parseur JSON (cf. routes/webhook.js)
 app.use((req, res, next) => (req.path.startsWith('/api/webhook') ? next() : express.json({ limit: '100kb' })(req, res, next)));
 
 // En-têtes de sécurité (API uniquement : JSON et images, aucune page HTML)
