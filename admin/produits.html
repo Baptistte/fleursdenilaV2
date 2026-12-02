@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin — Fleurs de Nila</title>
+  <title>Admin | Fleurs de Nila</title>
   <link rel="preload" as="font" href="../FleurDeLeah-Regular.woff2" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" sizes="16x16" href="../images/favicon-16x16.png">
 
@@ -1445,7 +1445,7 @@
         </div>
         <div style="flex:1">
           <h2 style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:2px">Fichier clients</h2>
-          <div style="font-size:12px;color:#94a3b8">Un client = un numéro de téléphone — cliquez sur une ligne pour voir l'historique</div>
+          <div style="font-size:12px;color:#94a3b8">Un client = un numéro de téléphone. Cliquez sur une ligne pour voir l'historique</div>
         </div>
       </div>
 
@@ -1482,7 +1482,7 @@
         </div>
         <div style="flex:1">
           <h2 style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:2px">Générer une facture</h2>
-          <div style="font-size:12px;color:#94a3b8">Cochez une ou plusieurs ventes payées d'un même client — recherchez par nom ou téléphone pour retrouver toutes celles d'un client</div>
+          <div style="font-size:12px;color:#94a3b8">Cochez une ou plusieurs ventes payées d'un même client. Recherchez par nom ou téléphone pour retrouver toutes celles d'un client</div>
         </div>
       </div>
 
@@ -1595,7 +1595,7 @@
         </div>
         <div style="flex:1">
           <h2 style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:2px">Demandes de devis</h2>
-          <div style="font-size:12px;color:#94a3b8">Mariage, professionnel, réception, deuil — page « Nos prestations »</div>
+          <div style="font-size:12px;color:#94a3b8">Mariage, professionnel, réception, deuil (page « Nos prestations »)</div>
         </div>
       </div>
 
@@ -1755,7 +1755,7 @@
         </div>
         <div style="flex:1">
           <h2 style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:2px">Tournée du jour</h2>
-          <div style="font-size:12px;color:#94a3b8">Commandes confirmées triées par créneau — préparez vos livraisons</div>
+          <div style="font-size:12px;color:#94a3b8">Commandes confirmées triées par créneau : préparez vos livraisons</div>
         </div>
       </div>
 
@@ -1797,7 +1797,7 @@
           <button class="btn btn-ghost btn-sm" id="cal-prev">
             <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
           </button>
-          <span class="cal-week-label" id="cal-week-label">—</span>
+          <span class="cal-week-label" id="cal-week-label">-</span>
           <button class="btn btn-ghost btn-sm" id="cal-next">
             <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
           </button>
@@ -1943,16 +1943,16 @@
         <div class="field-group">
           <label class="field-label">Catégorie</label>
           <select id="f-category" class="field-input">
-            <option value="">— Aucune —</option>
+            <option value="">Aucune</option>
           </select>
         </div>
         <div class="field-group">
           <label class="field-label">Taux de TVA</label>
           <select id="f-vat" class="field-input">
-            <option value="20">20 % — taux normal</option>
-            <option value="10">10 % — taux réduit</option>
-            <option value="5.5">5,5 % — taux réduit</option>
-            <option value="2.1">2,1 % — taux particulier</option>
+            <option value="20">20 % (taux normal)</option>
+            <option value="10">10 % (taux réduit)</option>
+            <option value="5.5">5,5 % (taux réduit)</option>
+            <option value="2.1">2,1 % (taux particulier)</option>
           </select>
         </div>
       </div>
@@ -1971,7 +1971,7 @@
           <input id="f-image-url" class="field-input" type="text" placeholder="ou coller une URL (../images/mon-bouquet.webp)" style="flex:1">
           <button type="button" id="btn-add-image-url" class="btn btn-ghost btn-sm">Ajouter</button>
         </div>
-        <p style="font-size:11px;color:#94a3b8;margin-top:5px">webp, jpeg ou png — 5 Mo maximum par photo. La première photo est celle affichée dans le catalogue.</p>
+        <p style="font-size:11px;color:#94a3b8;margin-top:5px">webp, jpeg ou png, 5 Mo maximum par photo. La première photo est celle affichée dans le catalogue.</p>
       </div>
 
       <div class="field-group">
@@ -2180,7 +2180,7 @@ function renderTournee(date, orders) {
   const body = document.getElementById('tournee-body');
   const dateLabel = new Date(date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   document.getElementById('tournee-print-header').textContent =
-    `Fleurs de Nila — Tournée du ${dateLabel} (${orders.length} commande${orders.length > 1 ? 's' : ''})`;
+    `Fleurs de Nila : tournée du ${dateLabel} (${orders.length} commande${orders.length > 1 ? 's' : ''})`;
 
   if (!orders.length) {
     body.innerHTML = `<div class="empty-state" style="padding:40px"><p>Aucune commande confirmée pour le ${dateLabel}.</p></div>`;
@@ -2213,7 +2213,7 @@ function renderTournee(date, orders) {
       return `
       <div class="tournee-order">
         <div>
-          <div class="to-line" style="font-weight:700">#${o.id} — ${esc(o.customer_name)}
+          <div class="to-line" style="font-weight:700">#${o.id} · ${esc(o.customer_name)}
             ${o.validated ? '' : ' <span class="badge badge-amber">À valider</span>'}
             ${o.invoice_requested ? ' <span class="badge badge-amber" title="Le client a demandé une facture">🧾 Facture</span>' : ''}</div>
           <div class="to-line">${esc(o.customer_phone || '')}</div>
@@ -2222,7 +2222,7 @@ function renderTournee(date, orders) {
               ? `<span class="badge" style="background:#dbeafe;color:#1e40af">Livraison</span>`
               : `<span class="badge" style="background:#fef3c7;color:#b45309">Retrait boutique</span>`}
           </div>
-          ${addr ? `<div class="to-line to-muted" style="margin-top:4px">${esc(addr.street)}${addr.extra ? ' — ' + esc(addr.extra) : ''}<br>${esc(addr.zip)} ${esc(addr.city)}${addr.zoneLabel ? ` <span class="badge badge-gray">${esc(addr.zoneLabel)}</span>` : ''}</div>` : ''}
+          ${addr ? `<div class="to-line to-muted" style="margin-top:4px">${esc(addr.street)}${addr.extra ? ', ' + esc(addr.extra) : ''}<br>${esc(addr.zip)} ${esc(addr.city)}${addr.zoneLabel ? ` <span class="badge badge-gray">${esc(addr.zoneLabel)}</span>` : ''}</div>` : ''}
           ${o.invoice_requested && o.invoice_info ? `<div class="to-line" style="margin-top:6px;padding:6px 8px;background:#fef3c7;border-radius:6px;font-size:12px;white-space:pre-line">🧾 ${esc(o.invoice_info)}</div>` : ''}
           ${o.customer_note ? `<div class="to-line" style="margin-top:6px;padding:6px 8px;background:#fef3c7;border-radius:6px;font-size:12px">💬 ${esc(o.customer_note)}</div>` : ''}
         </div>
@@ -2280,7 +2280,7 @@ function renderClients() {
     <tr onclick="toggleClientOrders(${i})" style="cursor:pointer" data-idx="${i}">
       <td style="font-weight:600">${esc(c.name)}</td>
       <td style="white-space:nowrap"><a href="tel:${esc(c.phone)}" onclick="event.stopPropagation()" style="color:var(--navy2)">${formatPhone(c.phone)}</a></td>
-      <td style="font-size:12px;color:#64748b">${c.email ? esc(c.email) : '<span style="color:#cbd5e1">—</span>'}</td>
+      <td style="font-size:12px;color:#64748b">${c.email ? esc(c.email) : '<span style="color:#cbd5e1">-</span>'}</td>
       <td>${c.ordersCount}${c.paidCount !== c.ordersCount ? ` <span style="color:#94a3b8;font-size:11px">(${c.paidCount} payée${c.paidCount > 1 ? 's' : ''})</span>` : ''}</td>
       <td style="font-weight:700" class="tabular">${c.totalSpent.toFixed(2)} €</td>
       <td style="font-size:12px;color:#94a3b8">${last}</td>
@@ -2355,12 +2355,12 @@ function renderFactures() {
 
   tbody.innerHTML = list.map(o => {
     const items = (o.items || []).map(i => `${esc(i.name)} ×${i.qty}`).join(', ');
-    const d = o.created_at ? new Date(o.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '—';
+    const d = o.created_at ? new Date(o.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '-';
     return `<tr>
       <td><input type="checkbox" class="inv-check" data-id="${o.id}" ${_invSelection.has(o.id) ? 'checked' : ''} style="width:15px;height:15px;cursor:pointer"></td>
       <td style="font-size:11px;color:#94a3b8;font-weight:700">#${o.id}</td>
       <td style="font-weight:600">${esc(o.customer_name)}${o.invoice_requested ? ` <span class="badge badge-amber" title="${o.invoice_info ? ('Facturer : ' + esc(o.invoice_info)) : 'Facture demandée par le client'}" style="cursor:help">🧾 demandée</span>` : ''}</td>
-      <td style="white-space:nowrap;font-size:12px">${esc(o.customer_phone) || '—'}</td>
+      <td style="white-space:nowrap;font-size:12px">${esc(o.customer_phone) || '-'}</td>
       <td style="font-size:12px;color:#64748b;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${items}</td>
       <td style="font-weight:700" class="tabular">${o.total.toFixed(2)} €</td>
       <td style="font-size:12px;color:#94a3b8;white-space:nowrap">${d}</td>
@@ -2429,7 +2429,7 @@ function openInvoice(ids) {
     const deliveryFee = Math.max(0, Math.round((o.total - itemsSum) * 100) / 100);
     grandTotal += o.total;
     const dateCmd = o.created_at ? new Date(o.created_at).toLocaleDateString('fr-FR') : '';
-    const creneau = o.date ? ` — ${o.delivery_type === 'delivery' ? 'livraison' : 'retrait'} le ${new Date(o.date + 'T12:00:00').toLocaleDateString('fr-FR')}${o.start_time ? ' (' + o.start_time + '–' + o.end_time + ')' : ''}` : '';
+    const creneau = o.date ? `, ${o.delivery_type === 'delivery' ? 'livraison' : 'retrait'} le ${new Date(o.date + 'T12:00:00').toLocaleDateString('fr-FR')}${o.start_time ? ' (' + o.start_time + '–' + o.end_time + ')' : ''}` : '';
     return `
       <tr class="order-head"><td colspan="5">Commande n°${o.id} du ${dateCmd}${esc(creneau)}</td></tr>
       ${(o.items || []).map(i => {
@@ -2490,7 +2490,7 @@ function openInvoice(ids) {
   <div class="top">
     <div class="brand">
       <h1>Fleurs de Nila</h1>
-      <small>Fleuriste artisan — Nîmes</small>
+      <small>Fleuriste artisan à Nîmes</small>
     </div>
     <div class="doc">
       <div class="title">Facture</div>
@@ -2523,9 +2523,9 @@ function openInvoice(ids) {
     ${vatRows}
     <div class="row grand"><span>Total TTC</span><span>${grandTotal.toFixed(2)} €</span></div>
   </div>
-  <div class="paid">Facture acquittée — paiement en ligne</div>
+  <div class="paid">Facture acquittée (paiement en ligne)</div>
   <footer>
-    Fleurs de Nila — Nîmes · Tél : 04 34 39 04 29 · Prix exprimés en euros, toutes taxes comprises.
+    Fleurs de Nila, Nîmes · Tél : 04 34 39 04 29 · Prix exprimés en euros, toutes taxes comprises.
   </footer>
 </body></html>`;
 
@@ -2587,7 +2587,7 @@ function renderMessagesLog(messages) {
   const tbody = document.getElementById('msg-tbody');
   document.getElementById('msg-count').textContent = `${messages.length} message${messages.length !== 1 ? 's' : ''}`;
   if (!messages.length) {
-    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state" style="padding:32px"><p>Aucun message pour l'instant — ils apparaîtront ici dès la première commande.</p></div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state" style="padding:32px"><p>Aucun message pour l'instant. Ils apparaîtront ici dès la première commande.</p></div></td></tr>`;
     return;
   }
   tbody.innerHTML = messages.map(m => `
@@ -2596,7 +2596,7 @@ function renderMessagesLog(messages) {
       <td><span class="badge badge-gray">${m.channel === 'email' ? '✉ Email' : '📱 SMS'}</span></td>
       <td style="font-size:12px;font-weight:600">${tplLabel(m.template)}</td>
       <td style="font-size:12px;color:#64748b;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.recipient)}</td>
-      <td style="font-size:12px;color:#94a3b8">${m.order_id ? '#' + m.order_id : '—'}</td>
+      <td style="font-size:12px;color:#94a3b8">${m.order_id ? '#' + m.order_id : '-'}</td>
       <td>${msgStatusBadge(m.status)}</td>
     </tr>`).join('');
 }
@@ -2626,7 +2626,7 @@ async function previewTemplate(name) {
 function fillSendForm() {
   const sel = document.getElementById('send-template');
   const manual = _msgTemplates.filter(t => !t.internal);
-  sel.innerHTML = manual.map(t => `<option value="${t.name}">${t.label}${t.auto ? ' (renvoi — n° de commande requis)' : ''}</option>`).join('');
+  sel.innerHTML = manual.map(t => `<option value="${t.name}">${t.label}${t.auto ? ' (renvoi, n° de commande requis)' : ''}</option>`).join('');
   sel.onchange = renderSendParams;
   renderSendParams();
 }
@@ -2856,7 +2856,7 @@ function renderDayOrders(orders, date) {
       <span style="margin-left:auto;font-size:11px;color:var(--muted)">${list.length} commande${list.length > 1 ? 's' : ''}</span>
     </div>`;
     const rows = list.map(o => {
-      const slotTime = o.start_time ? `${o.start_time}–${o.end_time}` : '—';
+      const slotTime = o.start_time ? `${o.start_time}–${o.end_time}` : '-';
       const statusColor = o.status === 'paid' ? '#059669' : o.status === 'pending' ? '#d97706' : '#94a3b8';
       return `<div style="display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid #f8fafc">
         <div style="flex:1;min-width:0">
@@ -2884,7 +2884,7 @@ function renderKPIs(s) {
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="22" height="22"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       </div>
       <div class="kpi-value tabular">${s.revenue.month.toFixed(2)} €</div>
-      <div class="kpi-label">Chiffre d'affaires — ce mois</div>
+      <div class="kpi-label">Chiffre d'affaires du mois</div>
       <div class="kpi-sub">
         <span>Aujourd'hui : ${s.revenue.today.toFixed(2)} €</span>
         <span style="opacity:.4">·</span>
@@ -2952,7 +2952,7 @@ function renderRecentOrders(orders) {
         <div style="font-size:11px;color:#94a3b8">${esc(o.customer_email)}</div>
       </td>
       <td style="font-weight:600" class="tabular">${o.total.toFixed(2)} €</td>
-      <td style="font-size:12px;color:#64748b">${o.date ? o.date + (o.start_time ? ' · ' + o.start_time : '') : '<span style="color:#cbd5e1">—</span>'}</td>
+      <td style="font-size:12px;color:#64748b">${o.date ? o.date + (o.start_time ? ' · ' + o.start_time : '') : '<span style="color:#cbd5e1">-</span>'}</td>
       <td>${statusBadge(o.status)}</td>
     </tr>`).join('');
 }
@@ -2963,7 +2963,7 @@ function renderStockAlerts(products) {
   if (!low.length) {
     el.innerHTML = `<div class="lottie-empty" style="padding:32px">
       <svg width="40" height="40" fill="none" stroke="#059669" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-      <p style="color:#059669;font-weight:600">Tout est OK — aucune alerte</p>
+      <p style="color:#059669;font-weight:600">Tout est OK, aucune alerte</p>
     </div>`;
     return;
   }
@@ -3044,7 +3044,7 @@ function renderProductTable() {
           <div style="font-weight:600;color:var(--text)">${esc(p.name)}</div>
           <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.description || ''}</div>
         </td>
-        <td>${p.category_name ? `<span class="badge badge-gray">${p.category_name}</span>` : '<span style="color:#cbd5e1">—</span>'}</td>
+        <td>${p.category_name ? `<span class="badge badge-gray">${p.category_name}</span>` : '<span style="color:#cbd5e1">-</span>'}</td>
         <td class="tabular" style="font-weight:600;color:var(--text)">${p.price.toFixed(2)} € <span style="font-weight:400;font-size:10.5px;color:#94a3b8">TVA ${String(p.vat_rate ?? 20).replace('.', ',')}%</span></td>
         <td>
           <input type="number" class="stock-input ${stockCls}" value="${p.stock}" min="0"
@@ -3103,7 +3103,7 @@ function renderQuotesTable() {
   }
 
   tbody.innerHTML = list.map(q => {
-    const dateRecue = q.created_at ? new Date(q.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+    const dateRecue = q.created_at ? new Date(q.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-';
     return `
       <tr>
         <td><span class="badge badge-navy">${QUOTE_CATEGORY_LABELS[q.category] || q.category}</span></td>
@@ -3111,8 +3111,8 @@ function renderQuotesTable() {
           <div style="font-weight:600">${esc(q.name)}</div>
           <div style="font-size:11px;color:#94a3b8">${q.phone ? `<a href="tel:${esc(q.phone)}" style="color:inherit">${esc(q.phone)}</a>` : ''}${q.phone && q.email ? ' · ' : ''}${q.email ? esc(q.email) : ''}</div>
         </td>
-        <td style="font-size:12px;color:#64748b">${q.event_date ? esc(q.event_date) : '—'}</td>
-        <td style="font-size:12px;color:#64748b;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(q.message || '')}">${q.message ? esc(q.message) : '—'}</td>
+        <td style="font-size:12px;color:#64748b">${q.event_date ? esc(q.event_date) : '-'}</td>
+        <td style="font-size:12px;color:#64748b;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(q.message || '')}">${q.message ? esc(q.message) : '-'}</td>
         <td style="font-size:12px;color:#94a3b8;white-space:nowrap">${dateRecue}</td>
         <td>${quoteStatusBadge(q.status)}</td>
         <td style="white-space:nowrap">
@@ -3176,7 +3176,7 @@ function populateCategorySelects() {
 
   const formSel = document.getElementById('f-category');
   const currentForm = formSel.value;
-  formSel.innerHTML = '<option value="">— Aucune —</option>' +
+  formSel.innerHTML = '<option value="">Aucune</option>' +
     allCategories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   formSel.value = currentForm;
 }
@@ -3220,7 +3220,7 @@ function renderCategoryProductsChecklist(categoryId) {
     <label style="display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;cursor:pointer">
       <input type="checkbox" class="cat-product-check" data-id="${p.id}" ${p.category_id === categoryId ? 'checked' : ''}>
       ${esc(p.name)}
-      ${p.category_id && p.category_id !== categoryId ? `<span style="font-size:10px;color:#94a3b8">(actuellement : ${p.category_name || '—'})</span>` : ''}
+      ${p.category_id && p.category_id !== categoryId ? `<span style="font-size:10px;color:#94a3b8">(actuellement : ${p.category_name || '-'})</span>` : ''}
     </label>`).join('');
 
   wrap.querySelectorAll('.cat-product-check').forEach(chk => {
@@ -3245,7 +3245,7 @@ async function openEditCategory(id) {
   const c = allCategories.find(x => x.id === id);
   if (!c) return;
   editingCategoryId = id;
-  document.getElementById('category-modal-title').textContent = 'Modifier — ' + c.name;
+  document.getElementById('category-modal-title').textContent = 'Modifier : ' + c.name;
   document.getElementById('cat-name').value = c.name;
   document.getElementById('cat-type').value = c.type;
   document.getElementById('cat-active').checked = !!c.active;
@@ -3388,7 +3388,7 @@ function renderHomeSlots(selectedIds) {
     `<option value="${p.id}">${esc(p.name)}${p.active ? '' : ' (masqué)'}</option>`
   ).join('');
   document.querySelectorAll('.home-slot').forEach((sel, i) => {
-    sel.innerHTML = `<option value="">— Aucun —</option>${options}`;
+    sel.innerHTML = `<option value="">Aucun</option>${options}`;
     sel.value = selectedIds[i] != null ? String(selectedIds[i]) : '';
   });
 }
@@ -3441,10 +3441,10 @@ async function loadOrders() {
       return;
     }
     tbody.innerHTML = orders.map(o => {
-      const items = Array.isArray(o.items) ? o.items.map(i => `${esc(i.name)} ×${i.qty}`).join(', ') : '—';
+      const items = Array.isArray(o.items) ? o.items.map(i => `${esc(i.name)} ×${i.qty}`).join(', ') : '-';
       const modeLabel = o.delivery_type === 'delivery' ? 'Livraison' : 'Retrait';
-      const dateStr = o.created_at ? new Date(o.created_at).toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' }) : '—';
-      const creneau = o.date ? `${o.date}${o.start_time ? ' · '+o.start_time : ''}` : '—';
+      const dateStr = o.created_at ? new Date(o.created_at).toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' }) : '-';
+      const creneau = o.date ? `${o.date}${o.start_time ? ' · '+o.start_time : ''}` : '-';
       return `<tr>
         <td style="font-size:11px;color:#94a3b8;font-weight:700">#${o.id}${o.invoice_requested ? ` <span title="Facture demandée${o.invoice_info ? ' : ' + esc(o.invoice_info) : ''}" style="cursor:help">🧾</span>` : ''}</td>
         <td>
@@ -3471,7 +3471,7 @@ async function loadOrders() {
 
 // Cellule « Validation » : boutons Valider/Refuser pour les commandes payées non validées
 function validationCell(o) {
-  if (o.status !== 'paid') return '<span style="color:#cbd5e1">—</span>';
+  if (o.status !== 'paid') return '<span style="color:#cbd5e1">-</span>';
   if (o.validated) return '<span class="badge badge-green">Validée</span>';
   return `
     <button onclick="validateOrder(${o.id},'accept')" title="Valider le créneau"
@@ -3578,14 +3578,14 @@ async function loadSlots() {
   if (blocked) {
     body.innerHTML = `<div class="empty-state" style="padding:40px">
       <svg width="32" height="32" fill="none" stroke="#dc2626" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
-      <p style="color:#dc2626;font-weight:600">Jour bloqué — aucun créneau proposé aux clients</p>
+      <p style="color:#dc2626;font-weight:600">Jour bloqué : aucun créneau proposé aux clients</p>
       <button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="unblockDay()">Débloquer ce jour</button>
     </div>`;
     return;
   }
 
   if (!slots.length) {
-    body.innerHTML = `<div class="empty-state" style="padding:40px"><svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#cbd5e1"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><p>Aucun créneau ce jour — les créneaux par défaut seront créés à la première visite d'un client</p></div>`;
+    body.innerHTML = `<div class="empty-state" style="padding:40px"><svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#cbd5e1"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><p>Aucun créneau ce jour. Les créneaux par défaut seront créés à la première visite d'un client</p></div>`;
     return;
   }
   body.innerHTML = slots.map(s => {
@@ -3827,7 +3827,7 @@ async function openEdit(id) {
   const p = allProducts.find(x => x.id === id);
   if (!p) return;
   editingId = id;
-  document.getElementById('modal-title').textContent = 'Modifier — ' + p.name;
+  document.getElementById('modal-title').textContent = 'Modifier : ' + p.name;
   document.getElementById('f-name').value = p.name;
   document.getElementById('f-desc').value = p.description || '';
   document.getElementById('f-price').value = p.price;
@@ -4276,7 +4276,7 @@ function showEventPopup(mouseEvent, ev) {
 
   if (ev.type === 'order') {
     const statusMap = { paid: ['Confirmée', '#059669', '#d1fae5'], pending: ['En attente', '#d97706', '#fef3c7'], cancelled: ['Annulée', '#dc2626', '#fee2e2'] };
-    const [sLabel, sColor, sBg] = statusMap[ev.status] || ['—', '#94a3b8', '#f1f5f9'];
+    const [sLabel, sColor, sBg] = statusMap[ev.status] || ['-', '#94a3b8', '#f1f5f9'];
 
     // Lignes produits
     const itemsHtml = ev.items.length

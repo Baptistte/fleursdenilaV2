@@ -99,5 +99,5 @@ module.exports = { seedDemo };
 
 if (require.main === module) {
   const r = seedDemo();
-  console.log(`Seed OK — ${r.products} produits, ${r.slots} créneaux`);
+  console.log(`Seed OK : ${r.products} produits, ${r.slots} créneaux`);
 }

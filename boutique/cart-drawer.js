@@ -268,7 +268,7 @@
     document.getElementById('delivery-bar-text').innerHTML = freeOutside
       ? `<span style="color:#2d6a4f;font-weight:500">✓ Livraison offerte</span>`
       : freeNimes
-        ? `<span style="color:#2d6a4f;font-weight:500">✓ Offerte à Nîmes</span> — plus que <strong>${remaining.toFixed(2)} €</strong> hors Nîmes`
+        ? `<span style="color:#2d6a4f;font-weight:500">✓ Offerte à Nîmes</span>, plus que <strong>${remaining.toFixed(2)} €</strong> hors Nîmes`
         : `Plus que <strong>${remaining.toFixed(2)} €</strong> pour la livraison offerte à Nîmes`;
 
     const deliveryNote = freeOutside

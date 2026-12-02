@@ -77,7 +77,7 @@ async function syncOrderPayment(order) {
       || checkout.currency !== 'EUR'
       || checkout.merchant_code !== process.env.SUMUP_MERCHANT_CODE) {
     console.error(`SumUp : paiement ${checkout.id} incohérent avec la commande #${order.id}`
-      + ` (${checkout.amount} ${checkout.currency}, marchand ${checkout.merchant_code}) — non confirmée`);
+      + ` (${checkout.amount} ${checkout.currency}, marchand ${checkout.merchant_code}), non confirmée`);
     return order.status;
   }
 

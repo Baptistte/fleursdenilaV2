@@ -70,7 +70,7 @@ async function getFeed() {
     lastError = null;
   } catch (e) {
     lastError = e.message;
-    console.warn('Instagram : flux indisponible —', e.message);   // jamais le jeton
+    console.warn('Instagram : flux indisponible :', e.message);   // jamais le jeton
     cache.at = Date.now() - CACHE_MS + 5 * 60 * 1000;   // nouvel essai dans 5 min, flux précédent conservé
   }
   return { configured: true, items: cache.items };
@@ -93,7 +93,7 @@ async function refreshTokenIfNeeded() {
     }
   } catch (e) {
     lastError = `renouvellement du jeton : ${e.message}`;
-    console.error('Instagram : renouvellement du jeton impossible —', e.message);
+    console.error('Instagram : renouvellement du jeton impossible :', e.message);
   }
 }
 

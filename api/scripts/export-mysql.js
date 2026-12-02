@@ -46,7 +46,7 @@ const tables = db.prepare(
   "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
 ).all().map(r => r.name);
 
-let sql = `-- Fleurs de Nila — export MySQL/MariaDB (importable dans phpMyAdmin)
+let sql = `-- Fleurs de Nila : export MySQL/MariaDB (importable dans phpMyAdmin)
 -- Généré le ${new Date().toISOString()} depuis ${path.basename(src)}
 -- Créer d'abord une base vide (interclassement utf8mb4_unicode_ci), la sélectionner, puis Importer.
 SET NAMES utf8mb4;

@@ -8,7 +8,7 @@ const db = require('../db/database');
 
 const BRAND = {
   name: 'Fleurs de Nila',
-  tagline: 'Fleuriste artisan — Nîmes',
+  tagline: 'Fleuriste artisan à Nîmes',
   phone: '04 34 39 04 29',
   navy: '#1a365d',
   navy2: '#2d5282',
@@ -71,7 +71,7 @@ function orderRecap(d) {
   const deliveryFee = Math.max(0, Math.round((d.total - itemsSum) * 100) / 100);
   const modeLabel = d.delivery_type === 'delivery' ? 'Livraison à domicile' : 'Retrait en boutique';
   const where = d.delivery_type === 'delivery'
-    ? (d.address ? `${esc(d.address.street)}${d.address.extra ? ' — ' + esc(d.address.extra) : ''}, ${esc(d.address.zip)} ${esc(d.address.city)}` : '')
+    ? (d.address ? `${esc(d.address.street)}${d.address.extra ? ', ' + esc(d.address.extra) : ''}, ${esc(d.address.zip)} ${esc(d.address.city)}` : '')
     : `${BRAND.name}, Nîmes`;
 
   return `
@@ -101,7 +101,7 @@ const TEMPLATES = {
       html: layout(
         H(`Merci ${esc(d.firstName)} !`) +
         P(`Votre commande <strong>n°${d.id}</strong> et votre paiement sont bien enregistrés. ` +
-          `Votre créneau sera confirmé très prochainement par la fleuriste — nous vous préviendrons en cas d'imprévu.`) +
+          `Votre créneau sera confirmé très prochainement par la fleuriste. Nous vous préviendrons en cas d'imprévu.`) +
         orderRecap(d) +
         (d.invoice_requested
           ? P(`<span style="font-size:13px;">🧾 Vous avez demandé une facture : elle vous sera adressée par la boutique. ` +
@@ -116,7 +116,7 @@ const TEMPLATES = {
     description: 'Envoyé quand Manon valide la commande : le créneau est garanti.',
     auto: true,
     build: d => ({
-      subject: `C'est confirmé — ${d.delivery_type === 'delivery' ? 'livraison' : 'retrait'} le ${frDate(d.slot_date)}`,
+      subject: `C'est confirmé : ${d.delivery_type === 'delivery' ? 'livraison' : 'retrait'} le ${frDate(d.slot_date)}`,
       html: layout(
         H(`Bonne nouvelle ${esc(d.firstName)} !`) +
         P(`Votre commande <strong>n°${d.id}</strong> est confirmée. ` +
@@ -138,7 +138,7 @@ const TEMPLATES = {
         H(`Nous sommes désolés ${esc(d.firstName)}`) +
         P(`Malgré toute notre attention, nous ne pouvons pas honorer votre commande <strong>n°${d.id}</strong> ` +
           `sur le créneau choisi. Elle a été annulée et <strong>votre paiement de ${euros(d.total)} sera intégralement remboursé</strong>.`) +
-        P(`Nous serions ravis de composer pour vous à une autre date — appelez-nous au ` +
+        P(`Nous serions ravis de composer pour vous à une autre date, appelez-nous au ` +
           `<a href="tel:0434390429" style="color:${BRAND.navy2};">${BRAND.phone}</a> ou repassez commande en ligne.`) +
         BTN('Repasser commande', `${BRAND.siteUrl}/boutique/index.html`)
       )
@@ -151,14 +151,14 @@ const TEMPLATES = {
     auto: false,
     params: [{ key: 'firstName', label: 'Prénom du client' }],
     build: d => ({
-      subject: `Merci ${d.firstName ? esc(d.firstName) + ' ' : ''}— vos fleurs vous plaisent ?`,
+      subject: `Merci ${d.firstName ? esc(d.firstName) + ' ' : ''}, vos fleurs vous plaisent ?`,
       html: layout(
         H(`Merci ${esc(d.firstName || '')} 🌸`) +
         P(`Nous espérons que vos fleurs illuminent votre intérieur ! Chaque bouquet est composé à la main, ` +
           `avec des fleurs choisies le matin même.`) +
-        P(`Un petit mot sur votre expérience nous aiderait énormément — et guidera les prochains amoureux des fleurs.`) +
+        P(`Un petit mot sur votre expérience nous aiderait énormément et guiderait les prochains amoureux des fleurs.`) +
         BTN('Laisser un avis', 'https://g.page/r/fleurs-de-nila/review') +
-        P(`<span style="font-size:12.5px;color:#8a97a8;">À très bientôt à la boutique — ${BRAND.name}, Nîmes.</span>`)
+        P(`<span style="font-size:12.5px;color:#8a97a8;">À très bientôt à la boutique. ${BRAND.name}, Nîmes.</span>`)
       )
     })
   },
@@ -178,7 +178,7 @@ const TEMPLATES = {
       html: layout(
         H(`${d.firstName ? esc(d.firstName) + ', un' : 'Un'} petit cadeau pour vous`) +
         P(`Pour vous remercier de votre fidélité, voici un code à utiliser sur votre prochaine commande` +
-          (d.amountLabel ? ` — <strong>${esc(d.amountLabel)}</strong> offerts` : '') + ` :`) +
+          (d.amountLabel ? ` (<strong>${esc(d.amountLabel)}</strong> offerts)` : '') + ` :`) +
         `<div style="text-align:center;margin:22px 0;">
           <div style="display:inline-block;border:2px dashed ${BRAND.navy};padding:14px 34px;font-size:22px;letter-spacing:.22em;font-family:Helvetica,Arial,sans-serif;font-weight:bold;">${esc(d.code || 'FLEURS10')}</div>
         </div>` +
@@ -189,11 +189,11 @@ const TEMPLATES = {
   },
 
   quote_request_client: {
-    label: 'Accusé de réception — demande de devis',
+    label: 'Accusé de réception de la demande de devis',
     description: 'Envoyé automatiquement au client qui demande un devis (Nos prestations).',
     auto: true,
     build: d => ({
-      subject: `Votre demande de devis — ${esc(d.categoryLabel)} 🌸`,
+      subject: `Votre demande de devis : ${esc(d.categoryLabel)} 🌸`,
       html: layout(
         H(`Merci ${esc(d.firstName)} !`) +
         P(`Nous avons bien reçu votre demande de devis pour <strong>${esc(d.categoryLabel)}</strong>. ` +
@@ -210,7 +210,7 @@ const TEMPLATES = {
     auto: true,
     internal: true,
     build: d => ({
-      subject: `🌸 Demande de devis — ${esc(d.categoryLabel)}`,
+      subject: `🌸 Demande de devis : ${esc(d.categoryLabel)}`,
       html: layout(
         H(`Nouvelle demande de devis`) +
         P(`<strong>${esc(d.categoryLabel)}</strong>`) +
@@ -229,7 +229,7 @@ const TEMPLATES = {
     auto: true,
     internal: true,
     build: d => ({
-      subject: `🌸 Nouvelle commande n°${d.id} — ${euros(d.total)} (${d.delivery_type === 'delivery' ? 'livraison' : 'retrait'})`,
+      subject: `🌸 Nouvelle commande n°${d.id} : ${euros(d.total)} (${d.delivery_type === 'delivery' ? 'livraison' : 'retrait'})`,
       html: layout(
         H(`Nouvelle commande n°${d.id}`) +
         P(`<strong>${esc(d.customer_name)}</strong> · <a href="tel:${esc(d.customer_phone)}" style="color:${BRAND.navy2};">${esc(d.customer_phone)}</a>` +

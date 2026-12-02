@@ -123,7 +123,7 @@
               </div>
               <div class="flex justify-between">
                 <span class="text-gray-600">Livraison</span>
-                <span id="delivery-cost" class="text-green-700">—</span>
+                <span id="delivery-cost" class="text-green-700">-</span>
               </div>
             </div>
 
@@ -263,7 +263,7 @@
         msg.textContent = 'Livraison offerte ✓';
         msg.className = 'text-xs text-green-700';
       } else if (freeNimes) {
-        msg.textContent = `Offerte à Nîmes ✓ — plus que ${remaining.toFixed(2)} € pour l'offrir hors Nîmes`;
+        msg.textContent = `Offerte à Nîmes ✓, plus que ${remaining.toFixed(2)} € pour l'offrir hors Nîmes`;
         msg.className = 'text-xs text-green-700';
       } else {
         msg.textContent = `Plus que ${remaining.toFixed(2)} € pour la livraison offerte à Nîmes`;

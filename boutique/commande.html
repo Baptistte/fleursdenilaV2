@@ -93,11 +93,11 @@
             <li class="flex items-center gap-2 text-gray-400">
               <span class="w-5 h-5 rounded-full border border-gray-300 flex items-center justify-center text-[10px] leading-none tracking-normal">1</span>Panier
             </li>
-            <li class="text-gray-300" aria-hidden="true">—</li>
+            <li class="text-gray-300" aria-hidden="true">›</li>
             <li class="flex items-center gap-2 text-gray-400">
               <span class="w-5 h-5 rounded-full border border-gray-300 flex items-center justify-center text-[10px] leading-none tracking-normal">2</span>Livraison
             </li>
-            <li class="text-gray-300" aria-hidden="true">—</li>
+            <li class="text-gray-300" aria-hidden="true">›</li>
             <li class="flex items-center gap-2 text-primary font-medium">
               <span class="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center text-[10px] leading-none tracking-normal">3</span>Paiement
             </li>
@@ -136,7 +136,7 @@
               placeholder="06 12 34 56 78">
           </div>
           <div>
-            <label class="block text-xs tracking-widest uppercase text-gray-400 mb-1">Email <span class="normal-case tracking-normal text-gray-400">(optionnel — pour recevoir la confirmation)</span></label>
+            <label class="block text-xs tracking-widest uppercase text-gray-400 mb-1">Email <span class="normal-case tracking-normal text-gray-400">(optionnel, pour recevoir la confirmation)</span></label>
             <input id="customer-email" type="email" autocomplete="email"
               class="w-full border border-gray-200 focus:border-primary outline-none px-4 py-3 text-sm transition-colors bg-white"
               placeholder="marie@exemple.fr">
@@ -154,7 +154,7 @@
               <label class="block text-xs tracking-widest uppercase text-gray-400 mb-1">Nom / société et adresse de facturation <span class="normal-case tracking-normal">(si différents)</span></label>
               <textarea id="invoice-info" rows="3" maxlength="500"
                 class="w-full border border-gray-200 focus:border-primary outline-none px-4 py-3 text-sm resize-none transition-colors bg-white"
-                placeholder="Ex : SARL Les Jardins du Sud — 12 rue de la République, 30000 Nîmes — SIRET…"></textarea>
+                placeholder="Ex : SARL Les Jardins du Sud, 12 rue de la République, 30000 Nîmes, SIRET…"></textarea>
             </div>
           </div>
           <div>
@@ -210,7 +210,7 @@
         <div class="flex-shrink-0 px-6 lg:px-12 pt-5 pb-6 lg:pb-8 border-t border-primary/20">
           <div class="flex justify-between items-baseline mb-5">
             <span class="text-xs tracking-widest uppercase text-gray-400">Total</span>
-            <span id="total-display" class="text-2xl font-medium text-primary">—</span>
+            <span id="total-display" class="text-2xl font-medium text-primary">-</span>
           </div>
 
           <!-- Acceptation des CGV : bloquante (bouton désactivé tant que non cochée, revérifiée côté serveur) -->
@@ -362,10 +362,10 @@
       }
       if (orderSlot.address) {
         const a = orderSlot.address;
-        html += `<div class="mt-1 text-gray-400">${a.street}${a.extra ? ' — ' + a.extra : ''}, ${a.zip} ${a.city}</div>`;
+        html += `<div class="mt-1 text-gray-400">${a.street}${a.extra ? ', ' + a.extra : ''}, ${a.zip} ${a.city}</div>`;
       }
       if (orderSlot.reservedUntil) {
-        html += `<div class="mt-2 text-xs text-primary">Créneau réservé pour <strong id="hold-countdown" class="tabular-nums">—</strong></div>`;
+        html += `<div class="mt-2 text-xs text-primary">Créneau réservé pour <strong id="hold-countdown" class="tabular-nums">-</strong></div>`;
       }
       document.getElementById('slot-recap-content').innerHTML = html;
       startHoldCountdown();

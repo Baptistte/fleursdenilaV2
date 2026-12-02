@@ -143,5 +143,5 @@ module.exports = { seedCatalog };
 if (require.main === module) {
   const db = require('./database');
   const r = seedCatalog(db);
-  console.log(`Seed catalogue OK — ${r.categoriesCreated} catégorie(s) créée(s), ${r.productsCreated} produit(s) créé(s)`);
+  console.log(`Seed catalogue OK : ${r.categoriesCreated} catégorie(s) créée(s), ${r.productsCreated} produit(s) créé(s)`);
 }

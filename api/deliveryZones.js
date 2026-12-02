@@ -15,8 +15,8 @@
 
 const ZONE_FEES = { ecusson: 5, nimes: 9, outside: 15 };
 const ZONE_LABELS = {
-  ecusson: 'Nîmes — Écusson',
-  nimes: 'Nîmes — hors Écusson',
+  ecusson: 'Nîmes Écusson',
+  nimes: 'Nîmes hors Écusson',
   outside: 'Hors Nîmes',
 };
 const DEFAULT_THRESHOLDS = { nimes: 50, outside: 80 };

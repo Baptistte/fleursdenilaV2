@@ -53,7 +53,7 @@ router.post('/upload', (req, res) => {
 // (refusé si des produits existent déjà : aucun risque d'écraser du vrai contenu)
 router.post('/seed-demo', (req, res) => {
   const n = db.prepare('SELECT COUNT(*) AS n FROM products').get().n;
-  if (n > 0) return res.status(409).json({ error: 'Des produits existent déjà — seed refusé.' });
+  if (n > 0) return res.status(409).json({ error: 'Des produits existent déjà, seed refusé.' });
   const { seedDemo } = require('../db/seed');
   const result = seedDemo();
   res.status(201).json({ ok: true, ...result });

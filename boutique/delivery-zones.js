@@ -8,8 +8,8 @@
 (function () {
   const FEES = { ecusson: 5, nimes: 9, outside: 15 };
   const LABELS = {
-    ecusson: 'Nîmes — Écusson',
-    nimes: 'Nîmes — hors Écusson',
+    ecusson: 'Nîmes Écusson',
+    nimes: 'Nîmes hors Écusson',
     outside: 'Hors Nîmes',
   };
   // Valeurs par défaut, remplacées par le réglage admin via /api/config

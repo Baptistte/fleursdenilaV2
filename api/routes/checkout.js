@@ -177,7 +177,7 @@ router.post('/', async (req, res) => {
       checkout = await sumup.createCheckout({
         reference: checkoutRef,
         amount: total,
-        description: `Commande Fleurs de Nila — ${pricedCart.map(i => i.name).join(', ')}`,
+        description: `Commande Fleurs de Nila : ${pricedCart.map(i => i.name).join(', ')}`,
         redirectUrl: `${process.env.FRONTEND_URL}/boutique/confirmation.html`,
         returnUrl: `${apiBase}/api/webhook/sumup`
       });
