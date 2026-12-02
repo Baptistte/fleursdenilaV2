@@ -6,7 +6,7 @@
 (function () {
   const API = {
     local: 'http://localhost:3000',
-    dev: 'https://fleursdenilav2-production.up.railway.app',
+    dev: 'https://fleursdenilav2-development-341e7368.up.railway.app',
     prod: 'https://fleursdenilav2-production.up.railway.app',
   };
   const host = location.hostname;
