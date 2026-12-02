@@ -465,7 +465,9 @@
 
         const data = await res.json();
 
-        if (res.status === 409) {
+        // 409 « créneau » : réservation expirée → retour au choix du créneau.
+        // Les autres 409 (article indisponible, stock) affichent le message du serveur ci-dessous.
+        if (res.status === 409 && data.code === 'slot') {
           document.getElementById('slot-expired').classList.remove('hidden');
           btn.disabled = true;
           document.getElementById('pay-label').textContent = 'Procéder au paiement';

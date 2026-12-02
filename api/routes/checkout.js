@@ -38,14 +38,14 @@ router.post('/', async (req, res) => {
   // (la commande paid/pending occupe alors la place à sa place).
   const slot = db.prepare('SELECT * FROM slots WHERE id = ?').get(slot_id);
   if (!slot) {
-    return res.status(409).json({ error: 'Créneau introuvable. Veuillez en choisir un autre.' });
+    return res.status(409).json({ error: 'Créneau introuvable. Veuillez en choisir un autre.', code: 'slot' });
   }
   const nowIso = new Date().toISOString();
   const hold = slot_token
     ? db.prepare('SELECT * FROM slot_holds WHERE slot_id = ? AND token = ?').get(slot_id, slot_token)
     : null;
   if (!hold || hold.expires_at <= nowIso) {
-    return res.status(409).json({ error: 'Votre réservation de créneau a expiré. Veuillez en choisir un autre.' });
+    return res.status(409).json({ error: 'Votre réservation de créneau a expiré. Veuillez en choisir un autre.', code: 'slot' });
   }
 
   // ── Re-tarification autoritaire côté serveur ─────────────────────────
