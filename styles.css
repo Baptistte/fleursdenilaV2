@@ -647,3 +647,12 @@ section:has(.auto-rows-\[200px\]) {
     border-radius: 0;
     cursor: pointer;
 }
+
+/* Mobile : champs de saisie en 16 px minimum. En dessous, iPhone zoome automatiquement
+   sur le champ touché et la page reste agrandie (formulaires devis, livraison, paiement). */
+@media (max-width: 767px) {
+    input[type="text"], input[type="tel"], input[type="email"], input[type="search"],
+    input[type="number"], input[type="password"], select, textarea {
+        font-size: 16px !important;
+    }
+}

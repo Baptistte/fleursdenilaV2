@@ -243,7 +243,7 @@
                         height="564" class="h-16 sm:h-20 w-auto">
                 </a>
                 <div class="flex-1 flex justify-end">
-                    <button id="mobile-menu-btn" class="text-primary p-3">
+                    <button id="mobile-menu-btn" type="button" aria-label="Ouvrir le menu" aria-controls="mobile-menu" aria-expanded="false" class="text-primary p-3">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                                 d="M4 6h16M4 12h16M4 18h16" />
@@ -278,7 +278,7 @@
     <div id="mobile-menu" class="fixed inset-0 bg-cream z-40 hidden opacity-0 transition-opacity duration-500">
         <div class="flex flex-col items-center justify-center h-full space-y-5 relative">
             <!-- Bouton fermer ajouté pour UX -->
-            <button id="close-menu-btn" class="absolute top-6 right-6 text-primary p-2">
+            <button id="close-menu-btn" type="button" aria-label="Fermer le menu" class="absolute top-6 right-6 text-primary p-2">
                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -966,7 +966,9 @@
         async function loadVitrine() {
           try {
             // Boutique fermée (fichier témoin présent sur le serveur) : pas de vitrine de produits
-            const closed = await fetch('/boutique-fermee.flag', { method: 'HEAD', cache: 'no-store' }).then(r => r.ok).catch(() => false);
+            // (aperçu de l'équipe : ?apercu=fdn-preview, ou cookie d'aperçu de la boutique)
+            const preview = /(^|[?&])apercu=fdn-preview/.test(location.search) || /(^|;\s*)fdn_apercu=1/.test(document.cookie);
+            const closed = !preview && await fetch('/boutique-fermee.flag', { method: 'HEAD', cache: 'no-store' }).then(r => r.ok).catch(() => false);
             if (closed) return;
             const res = await fetch(`${API}/api/products/featured`);
             if (!res.ok) return;
@@ -1124,6 +1126,7 @@
             </div>
         </div>
     </div>
+    <script src="menu.js" defer></script>
 </body>
 
 </html>

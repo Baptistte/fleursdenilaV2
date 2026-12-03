@@ -30,7 +30,7 @@
           <img src="../images/logo-fleurs-de-nila-fleuriste-nimes-400w.webp" alt="Fleurs de Nila - Fleuriste artisan Nîmes" width="1013" height="564" class="h-16 sm:h-20 w-auto">
         </a>
         <div class="flex-1 flex justify-end">
-          <button id="mobile-menu-btn" class="text-primary p-3">
+          <button id="mobile-menu-btn" type="button" aria-label="Ouvrir le menu" aria-controls="mobile-menu" aria-expanded="false" class="text-primary p-3">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
@@ -66,7 +66,7 @@
   <!-- Menu Mobile Fullscreen -->
   <div id="mobile-menu" class="fixed inset-0 bg-cream z-40 hidden opacity-0 transition-opacity duration-500">
     <div class="flex flex-col items-center justify-center h-full space-y-5 relative">
-      <button id="close-menu-btn" class="absolute top-6 right-6 text-primary p-2">
+      <button id="close-menu-btn" type="button" aria-label="Fermer le menu" class="absolute top-6 right-6 text-primary p-2">
         <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12" />
         </svg>
@@ -161,7 +161,7 @@
   <footer class="border-t border-primary bg-white mt-16">
     <div class="px-6 lg:px-16 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500">
       <span>© 2026 Fleurs de Nila · Nîmes</span>
-      <div class="flex gap-6">
+      <div class="flex flex-wrap justify-center gap-x-6 gap-y-2">
         <a href="../mentions-legales.html" class="hover:text-primary transition-colors">Mentions légales</a>
         <a href="../cgv.html" class="hover:text-primary transition-colors">Conditions générales de vente</a>
         <a href="../politique-confidentialite.html" class="hover:text-primary transition-colors">Confidentialité</a>
@@ -292,7 +292,10 @@
       }
 
       document.getElementById('empty-cart').classList.add('hidden');
-      document.getElementById('cart-content').style.display = '';
+      // Retirer aussi la classe « hidden » : sans elle, le panier restait invisible sous 1024 px (mobile)
+      const content = document.getElementById('cart-content');
+      content.classList.remove('hidden');
+      content.style.display = '';
       document.getElementById('cart-items').innerHTML = cart.map((item, i) => renderItem(item, i)).join('');
       renderSummary(cart);
     }
@@ -326,14 +329,6 @@
       window.location.href = 'livraison.html';
     });
 
-    // Bouton fermer menu mobile
-    document.getElementById('close-menu-btn')?.addEventListener('click', () => {
-      const m = document.getElementById('mobile-menu');
-      m.classList.remove('opacity-100');
-      m.classList.add('opacity-0');
-      setTimeout(() => m.classList.add('hidden'), 500);
-      document.body.style.overflow = '';
-    });
 
     // Panier modifié depuis un autre onglet : resynchroniser la page
     window.addEventListener('storage', e => { if (e.key === 'cart') render(); });
@@ -344,5 +339,6 @@
   </script>
   <script src="cart-sync.js?v=1"></script>
   <script src="../script.js"></script>
+    <script src="../menu.js" defer></script>
 </body>
 </html>

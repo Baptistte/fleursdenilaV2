@@ -34,10 +34,11 @@
       z-index: 901;
       display: flex; flex-direction: column;
       transform: translateX(100%);
-      transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
-      box-shadow: -12px 0 48px rgba(0,0,0,0.12);
+      transition: transform 0.35s cubic-bezier(0.4,0,0.2,1), visibility 0.35s;
+      visibility: hidden;
     }
-    #cart-panel.open { transform: translateX(0); }
+    /* Ombre et visibilité seulement à l'ouverture : fermé, le volet débordait en ombre grise sur le bord droit */
+    #cart-panel.open { transform: translateX(0); visibility: visible; box-shadow: -12px 0 48px rgba(0,0,0,0.12); }
 
     #cart-panel-head {
       display: flex; align-items: center; justify-content: space-between;

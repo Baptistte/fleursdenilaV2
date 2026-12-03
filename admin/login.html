@@ -129,6 +129,7 @@
 
     /* Titre */
     .login-title {
+      margin-top: 0;
       font-size: 20px;
       font-weight: 700;
       color: #0d2137;
@@ -265,7 +266,9 @@
       color: rgba(190,227,248,0.3);
       white-space: nowrap;
     }
-  </style>
+      /* Mobile : champs en 16 px minimum (sinon iPhone zoome sur le champ touché) */
+    @media (max-width: 767px) { input, select, textarea { font-size: 16px !important; } }
+</style>
   <script src="../config.js"></script>
 </head>
 <body>
@@ -289,7 +292,7 @@
       </div>
 
       <!-- Titre -->
-      <div class="login-title">Connexion</div>
+      <h1 class="login-title">Connexion</h1>
       <div class="login-subtitle">Accédez à votre tableau de bord</div>
 
       <!-- Erreur -->

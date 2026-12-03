@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Produit | Fleurs de Nila</title>
+  <title>Bouquet et composition florale | Fleurs de Nila, fleuriste à Nîmes</title>
+  <meta name="description" content="Commandez vos fleurs en ligne chez Fleurs de Nila, fleuriste artisan à Nîmes : livraison à Nîmes et alentours ou retrait en boutique.">
   <link rel="preload" as="font" href="../FleurDeLeah-Regular.woff2" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" sizes="16x16" href="../images/favicon-16x16.png">
   <link rel="stylesheet" href="../styles.css">
@@ -29,7 +30,7 @@
           <img src="../images/logo-fleurs-de-nila-fleuriste-nimes-400w.webp" alt="Fleurs de Nila - Fleuriste artisan Nîmes" width="1013" height="564" class="h-16 sm:h-20 w-auto">
         </a>
         <div class="flex-1 flex justify-end">
-          <button id="mobile-menu-btn" class="text-primary p-3">
+          <button id="mobile-menu-btn" type="button" aria-label="Ouvrir le menu" aria-controls="mobile-menu" aria-expanded="false" class="text-primary p-3">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
@@ -65,7 +66,7 @@
   <!-- Menu Mobile Fullscreen -->
   <div id="mobile-menu" class="fixed inset-0 bg-cream z-40 hidden opacity-0 transition-opacity duration-500">
     <div class="flex flex-col items-center justify-center h-full space-y-5 relative">
-      <button id="close-menu-btn" class="absolute top-6 right-6 text-primary p-2">
+      <button id="close-menu-btn" type="button" aria-label="Fermer le menu" class="absolute top-6 right-6 text-primary p-2">
         <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12" />
         </svg>
@@ -196,7 +197,7 @@
   <footer class="border-t border-primary bg-white mt-16">
     <div class="px-6 lg:px-16 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500">
       <span>© 2026 Fleurs de Nila · Nîmes</span>
-      <div class="flex gap-6">
+      <div class="flex flex-wrap justify-center gap-x-6 gap-y-2">
         <a href="../mentions-legales.html" class="hover:text-primary transition-colors">Mentions légales</a>
         <a href="../cgv.html" class="hover:text-primary transition-colors">Conditions générales de vente</a>
         <a href="../politique-confidentialite.html" class="hover:text-primary transition-colors">Confidentialité</a>
@@ -393,6 +394,9 @@
         currentProduct = await res.json();
 
         document.title = `${currentProduct.name} | Fleurs de Nila`;
+        if (currentProduct.description) {
+          document.querySelector('meta[name="description"]')?.setAttribute('content', currentProduct.description.slice(0, 160));
+        }
         document.getElementById('breadcrumb-name').textContent = currentProduct.name;
         document.getElementById('product-name').textContent = currentProduct.name;
         document.getElementById('product-desc').textContent = currentProduct.description;
@@ -448,7 +452,7 @@
       const item = {
         id: currentProduct.id,
         name: currentProduct.name,
-        image: currentProduct.images[0] || '',
+        image: currentProduct.images[0] || '../images/bouquet-fleurs-fraiches-nimes.webp',
         price,
         options: { ...selectedOptions },
         options_labels: Object.fromEntries((currentProduct.options || []).map(o =>
@@ -475,16 +479,43 @@
       document.getElementById('custom-message').value = '';
       document.getElementById('added-confirm').classList.remove('hidden');
       setTimeout(() => document.getElementById('added-confirm').classList.add('hidden'), 3000);
+      // Le volet panier s'ouvre : récapitulatif et bouton « Commander » sans chercher le panier
+      if (window.openCart) window.openCart();
     });
 
-    // Bouton fermer menu mobile
-    document.getElementById('close-menu-btn')?.addEventListener('click', () => {
-      const m = document.getElementById('mobile-menu');
-      m.classList.remove('opacity-100');
-      m.classList.add('opacity-0');
-      setTimeout(() => m.classList.add('hidden'), 500);
-      document.body.style.overflow = '';
-    });
+
+    // Mobile : barre fixe en bas d'écran (prix + « Ajouter au panier ») tant que le vrai bouton,
+    // situé sous les options, n'est pas visible. Elle y amène le client puis déclenche l'ajout.
+    (function stickyAddBar() {
+      if (!('IntersectionObserver' in window)) return;
+      const realBtn = document.getElementById('add-to-cart');
+      const bar = document.createElement('div');
+      bar.id = 'sticky-add';
+      bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:40;display:none;align-items:center;gap:12px;'
+        + 'padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #1a365d;box-shadow:0 -6px 20px rgba(0,0,0,.08)';
+      bar.innerHTML = `<div style="flex:1;min-width:0"><div id="sticky-name" style="font-size:13px;color:#1a365d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+        <div style="font-size:16px;font-weight:600;color:#1a365d"><span id="sticky-price"></span> €</div></div>
+        <button type="button" style="background:#1a365d;color:#fff;border:none;padding:13px 18px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap">Ajouter au panier</button>`;
+      document.body.appendChild(bar);
+      bar.querySelector('button').addEventListener('click', () => {
+        realBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        realBtn.click();
+      });
+      let realVisible = false;
+      const update = () => {
+        const show = window.innerWidth < 1024 && currentProduct && !realVisible
+          && !document.getElementById('product').classList.contains('hidden');
+        bar.style.display = show ? 'flex' : 'none';
+        document.body.style.paddingBottom = show ? '80px' : '';   // le pied de page reste lisible
+        if (show) {
+          document.getElementById('sticky-name').textContent = currentProduct.name;
+          document.getElementById('sticky-price').textContent = document.getElementById('product-price').textContent;
+        }
+      };
+      new IntersectionObserver(([e]) => { realVisible = e.isIntersecting; update(); }).observe(realBtn);
+      new MutationObserver(update).observe(document.getElementById('product-price'), { childList: true, characterData: true, subtree: true });
+      window.addEventListener('resize', update);
+    })();
 
     updateCartBadge();
     loadProduct();
@@ -493,5 +524,6 @@
   <script src="cart-sync.js?v=1"></script>
   <script src="../script.js"></script>
   <script src="cart-drawer.js?v=4"></script>
+    <script src="../menu.js" defer></script>
 </body>
 </html>

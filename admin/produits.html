@@ -948,7 +948,9 @@
       #tournee-print-header { display: block !important; font-size: 16px; font-weight: 700; margin-bottom: 14px; }
       .tournee-order { border-color: #cbd5e1; }
     }
-  </style>
+      /* Mobile : champs en 16 px minimum (sinon iPhone zoome sur le champ touché) */
+    @media (max-width: 767px) { input, select, textarea { font-size: 16px !important; } }
+</style>
   <script src="../config.js"></script>
 </head>
 <body>
@@ -1041,7 +1043,7 @@
     </button>
     <h1 id="page-title">Tableau de bord</h1>
     <span class="topbar-date" id="topbar-date"></span>
-    <a href="../boutique/index.html" target="_blank" class="btn btn-ghost btn-sm">
+    <a href="../boutique/index.html?apercu=fdn-preview" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
       <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
       Voir la boutique
     </a>
@@ -1345,7 +1347,7 @@
               <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
               Enregistrer
             </button>
-            <a href="../index.html#vitrine" target="_blank" class="btn btn-ghost">Voir sur le site</a>
+            <a href="../index.html?apercu=fdn-preview#vitrine" target="_blank" rel="noopener" class="btn btn-ghost">Voir sur le site</a>
           </div>
         </div>
       </div>

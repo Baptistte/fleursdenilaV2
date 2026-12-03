@@ -27,41 +27,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // ============================================
     // Mobile Menu Toggle
     // ============================================
-    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-    const mobileMenu = document.getElementById('mobile-menu');
-    const mobileLinks = document.querySelectorAll('.mobile-nav-link');
-    let menuOpen = false;
-
-    function toggleMenu() {
-        menuOpen = !menuOpen;
-        
-        if (menuOpen) {
-            mobileMenu.classList.remove('hidden');
-            // Petit délai pour permettre la transition CSS
-            setTimeout(() => {
-                mobileMenu.classList.add('opacity-100');
-                mobileMenu.classList.remove('opacity-0');
-            }, 10);
-            document.body.style.overflow = 'hidden';
-        } else {
-            mobileMenu.classList.remove('opacity-100');
-            mobileMenu.classList.add('opacity-0');
-            setTimeout(() => {
-                mobileMenu.classList.add('hidden');
-            }, 500);
-            document.body.style.overflow = '';
-        }
-    }
-
-    if (mobileMenuBtn) {
-        mobileMenuBtn.addEventListener('click', toggleMenu);
-    }
-
-    mobileLinks.forEach(link => {
-        link.addEventListener('click', () => {
-            toggleMenu();
-        });
-    });
+    // Menu mobile : géré par menu.js (chargé sur toutes les pages)
 
     // ============================================
     // Smooth Scroll
