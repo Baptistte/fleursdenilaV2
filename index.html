@@ -929,6 +929,13 @@
           return src ? src.replace(/^(\.\.\/)+/, '') : 'images/bouquet-fleurs-fraiches-nimes.webp';
         }
 
+        // Prix de carte : « dès 25 € » quand une option fait varier le prix ; format français
+        function cardPrice(p) {
+          const varies = (p.options || []).some(o => (o.choices || []).some(c => c.priceDelta));
+          const v = Math.round(Number(p.price) * 100) / 100;
+          return (varies ? 'dès ' : '') + (Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ',')) + ' €';
+        }
+
         // Même markup que les cartes de la page boutique
         function cardHTML(p) {
           const img = toRootPath(p.images && p.images[0]);
@@ -949,7 +956,7 @@
               </a>
               <div style="padding:0 22px 22px">
                 <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid #f0ece5;padding-top:16px">
-                  <span style="font-size:15px;font-weight:600;color:#1a1410">${p.price} €</span>
+                  <span style="font-size:15px;font-weight:600;color:#1a1410">${cardPrice(p)}</span>
                   <a href="boutique/produit.html?id=${p.id}" class="card-cta" style="opacity:1;transform:none">Commander →</a>
                 </div>
               </div>
@@ -958,6 +965,9 @@
 
         async function loadVitrine() {
           try {
+            // Boutique fermée (fichier témoin présent sur le serveur) : pas de vitrine de produits
+            const closed = await fetch('/boutique-fermee.flag', { method: 'HEAD', cache: 'no-store' }).then(r => r.ok).catch(() => false);
+            if (closed) return;
             const res = await fetch(`${API}/api/products/featured`);
             if (!res.ok) return;
             const products = await res.json();

@@ -195,15 +195,19 @@
       });
     }
 
-    function optionsLabel(options) {
-      return Object.entries(options || {})
-        .map(([k, v]) => `${k} : ${v}`)
-        .join(' · ');
+    const OPTION_NAMES = { size: 'Format', color: 'Couleur' };
+    const escHtml = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // Options en clair (« Format : 30 € · Couleur : Rose »), libellés fournis par cart-sync.js / la fiche produit
+    function optionsText(item) {
+      const labels = item.options_labels && Object.keys(item.options_labels).length
+        ? item.options_labels
+        : Object.fromEntries(Object.entries(item.options || {}).map(([k, v]) => [OPTION_NAMES[k] || k, k === 'size' && /^\d+$/.test(v) ? `${v} €` : v]));
+      return Object.entries(labels).map(([k, v]) => `${k} : ${v}`).join(' · ');
     }
 
     function renderItem(item, index) {
       const img = item.image || '../images/bouquet-fleurs-fraiches-nimes.webp';
-      const opts = optionsLabel(item.options);
+      const opts = escHtml(optionsText(item));
       return `
         <div class="flex gap-4 py-6" data-index="${index}">
           <a href="produit.html?id=${item.id}" class="flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 overflow-hidden bg-gray-50 border border-gray-100">
@@ -216,15 +220,15 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
             </div>
-            ${opts ? `<p class="text-xs text-gray-400 mt-1 capitalize">${opts}</p>` : ''}
-            ${item.message ? `<p class="text-xs text-gray-400 mt-1 italic">"${item.message}"</p>` : ''}
+            ${opts ? `<p class="text-xs text-gray-400 mt-1">${opts}</p>` : ''}
+            ${item.message ? `<p class="text-xs text-gray-400 mt-1 italic">« ${escHtml(item.message)} »</p>` : ''}
             <div class="flex items-center justify-between mt-3">
               <div class="flex items-center border border-gray-200">
                 <button class="qty-btn w-8 h-8 flex items-center justify-center text-gray-400 hover:text-primary transition-colors" data-index="${index}" data-delta="-1">−</button>
                 <span class="w-8 text-center text-sm">${item.qty}</span>
                 <button class="qty-btn w-8 h-8 flex items-center justify-center text-gray-400 hover:text-primary transition-colors" data-index="${index}" data-delta="1">+</button>
               </div>
-              <span class="text-sm font-medium">${(item.price * item.qty).toFixed(2)} €</span>
+              <span class="text-sm font-medium">${(item.price * item.qty).toFixed(2).replace('.', ',')} €</span>
             </div>
           </div>
         </div>`;
@@ -238,8 +242,8 @@
 
       // Le montant exact dépend de l'adresse (calculée à l'étape livraison) :
       // on affiche ici la fourchette réelle plutôt qu'une promesse floue.
-      document.getElementById('subtotal').textContent = subtotal.toFixed(2) + ' €';
-      document.getElementById('total').textContent = subtotal.toFixed(2) + ' €' + (freeOutside ? '' : ' *');
+      document.getElementById('subtotal').textContent = subtotal.toFixed(2).replace('.', ',') + ' €';
+      document.getElementById('total').textContent = subtotal.toFixed(2).replace('.', ',') + ' €' + (freeOutside ? '' : ' *');
 
       const deliveryEl = document.getElementById('delivery-cost');
       if (freeOutside) {
@@ -265,10 +269,10 @@
         msg.textContent = 'Livraison offerte ✓';
         msg.className = 'text-xs text-green-700';
       } else if (freeNimes) {
-        msg.textContent = `Offerte à Nîmes ✓, plus que ${remaining.toFixed(2)} € pour l'offrir hors Nîmes`;
+        msg.textContent = `Offerte à Nîmes ✓, plus que ${remaining.toFixed(2).replace('.', ',')} € pour l'offrir hors Nîmes`;
         msg.className = 'text-xs text-green-700';
       } else {
-        msg.textContent = `Plus que ${remaining.toFixed(2)} € pour la livraison offerte à Nîmes`;
+        msg.textContent = `Plus que ${remaining.toFixed(2).replace('.', ',')} € pour la livraison offerte à Nîmes`;
         msg.className = 'text-xs text-gray-400';
       }
     }

@@ -191,6 +191,15 @@
   document.body.appendChild(panel);
 
   /* ── Helpers ── */
+  const OPTION_NAMES = { size: 'Format', color: 'Couleur' };
+  const escHtml = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Options en clair (« Format : 30 € · Couleur : Rose »), libellés fournis par cart-sync.js / la fiche produit
+  function optionsText(item) {
+    const labels = item.options_labels && Object.keys(item.options_labels).length
+      ? item.options_labels
+      : Object.fromEntries(Object.entries(item.options || {}).map(([k, v]) => [OPTION_NAMES[k] || k, k === 'size' && /^\d+$/.test(v) ? `${v} €` : v]));
+    return Object.entries(labels).map(([k, v]) => `${k} : ${v}`).join(' · ');
+  }
   function getCart() { return JSON.parse(localStorage.getItem('cart') || '[]'); }
   function saveCart(cart) {
     localStorage.setItem('cart', JSON.stringify(cart));
@@ -234,7 +243,7 @@
     }
 
     itemsEl.innerHTML = cart.map((item, idx) => {
-      const opts = item.options ? Object.entries(item.options).map(([k, v]) => `${k} : ${v}`).join(' · ') : '';
+      const opts = escHtml(optionsText(item));
       const imgHtml = item.image
         ? `<img src="${item.image}" alt="${item.name}" class="cart-item-img">`
         : `<div class="cart-item-img-placeholder"><svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01"/></svg></div>`;
@@ -244,8 +253,8 @@
           <div class="cart-item-info">
             <div class="cart-item-name">${item.name}</div>
             ${opts ? `<div class="cart-item-opts">${opts}</div>` : ''}
-            ${item.message ? `<div class="cart-item-opts" style="font-style:italic">"${item.message}"</div>` : ''}
-            <div class="cart-item-price">${(item.price * item.qty).toFixed(2)} €</div>
+            ${item.message ? `<div class="cart-item-opts" style="font-style:italic">« ${escHtml(item.message)} »</div>` : ''}
+            <div class="cart-item-price">${(item.price * item.qty).toFixed(2).replace('.', ',')} €</div>
             <div class="qty-control">
               <button class="qty-btn" data-action="dec" data-idx="${idx}">−</button>
               <div class="qty-val">${item.qty}</div>
@@ -268,17 +277,17 @@
     document.getElementById('delivery-bar-text').innerHTML = freeOutside
       ? `<span style="color:#2d6a4f;font-weight:500">✓ Livraison offerte</span>`
       : freeNimes
-        ? `<span style="color:#2d6a4f;font-weight:500">✓ Offerte à Nîmes</span>, plus que <strong>${remaining.toFixed(2)} €</strong> hors Nîmes`
-        : `Plus que <strong>${remaining.toFixed(2)} €</strong> pour la livraison offerte à Nîmes`;
+        ? `<span style="color:#2d6a4f;font-weight:500">✓ Offerte à Nîmes</span>, plus que <strong>${remaining.toFixed(2).replace('.', ',')} €</strong> hors Nîmes`
+        : `Plus que <strong>${remaining.toFixed(2).replace('.', ',')} €</strong> pour la livraison offerte à Nîmes`;
 
     const deliveryNote = freeOutside
       ? ''
       : `<div class="cart-total-row" style="font-size:11px;color:#9b8f80"><span>Livraison</span><span>${freeNimes ? `offerte à Nîmes · ${eur(FEES.outside)} hors Nîmes` : `${eur(FEES.ecusson)} à ${eur(FEES.outside)} selon l'adresse`}</span></div>
          <div class="cart-total-row" style="font-size:11px;color:#9b8f80"><span>Nîmes Écusson ${eur(FEES.ecusson)} · hors Écusson ${eur(FEES.nimes)}</span><span>Hors Nîmes ${eur(FEES.outside)}</span></div>`;
     document.getElementById('cart-totals').innerHTML = `
-      <div class="cart-total-row"><span>Sous-total</span><span>${sub.toFixed(2)} €</span></div>
+      <div class="cart-total-row"><span>Sous-total</span><span>${sub.toFixed(2).replace('.', ',')} €</span></div>
       ${deliveryNote}
-      <div class="cart-total-row main"><span>Total${freeOutside ? '' : ' (hors livraison)'}</span><span>${sub.toFixed(2)} €</span></div>`;
+      <div class="cart-total-row main"><span>Total${freeOutside ? '' : ' (hors livraison)'}</span><span>${sub.toFixed(2).replace('.', ',')} €</span></div>`;
 
     footerEl.style.display = 'block';
 

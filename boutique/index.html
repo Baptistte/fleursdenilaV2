@@ -233,6 +233,15 @@
       });
     }
 
+    // Prix de carte : « dès 25 € » quand une option fait varier le prix ; format français
+    function fmtPrice(n) {
+      const v = Math.round(Number(n) * 100) / 100;
+      return (Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ',')) + ' €';
+    }
+    function cardPrice(p) {
+      const varies = (p.options || []).some(o => (o.choices || []).some(c => c.priceDelta));
+      return (varies ? 'dès ' : '') + fmtPrice(p.price);
+    }
     const productsMap = {};
 
     // Rendu d'une carte produit
@@ -254,7 +263,7 @@
           </a>
           <div style="padding:0 22px 22px">
             <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid #f0ece5;padding-top:16px">
-              <span style="font-size:15px;font-weight:600;color:#1a1410">${p.price} €</span>
+              <span style="font-size:15px;font-weight:600;color:#1a1410">${cardPrice(p)}</span>
               <div style="display:flex;align-items:center;gap:10px">
                 <button class="quick-add-btn" data-id="${p.id}" title="Ajouter au panier"
                   style="width:32px;height:32px;border:1px solid #1a1410;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#1a1410;flex-shrink:0;transition:background 0.2s,color 0.2s">
@@ -305,11 +314,12 @@
           html += `<div style="margin-bottom:10px">
             <p style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#9b8f80;margin:0 0 6px">${opt.label}</p>
             <div style="display:flex;flex-wrap:wrap;gap:6px">`;
-          opt.choices.forEach((choice, i) => {
-            const lbl = choice.priceDelta > 0 ? `${choice.label} (+${choice.priceDelta}€)` : choice.priceDelta < 0 ? `${choice.label} (${choice.priceDelta}€)` : choice.label;
-            html += `<button class="qopt" data-type="${opt.type}" data-value="${choice.value}" data-delta="${choice.priceDelta}"
-              style="padding:5px 12px;border:1px solid ${i===0?'#1a1410':'#e8e0d4'};background:${i===0?'#1a1410':'none'};color:${i===0?'#fff':'#1a1410'};cursor:pointer;font-size:11px;transition:all 0.15s">${lbl}</button>`;
-            if (i === 0) { selectedOpts[opt.type] = { value: choice.value, delta: choice.priceDelta }; }
+          // Aucune option présélectionnée (comme sur la fiche produit) : le client choisit lui-même
+          opt.choices.forEach(choice => {
+            const lbl = choice.priceDelta && !/€/.test(choice.label)
+              ? `${choice.label} (${choice.priceDelta > 0 ? '+' : ''}${fmtPrice(choice.priceDelta)})` : choice.label;
+            html += `<button class="qopt" data-type="${opt.type}" data-value="${choice.value}" data-delta="${choice.priceDelta}" data-label="${choice.label}" data-opt-label="${opt.label}"
+              style="padding:5px 12px;border:1px solid #e8e0d4;background:none;color:#1a1410;cursor:pointer;font-size:11px;transition:all 0.15s">${lbl}</button>`;
           });
           html += `</div></div>`;
         }
@@ -344,7 +354,8 @@
             x.style.background = 'none'; x.style.color = '#1a1410'; x.style.borderColor = '#e8e0d4';
           });
           b.style.background = '#1a1410'; b.style.color = '#fff'; b.style.borderColor = '#1a1410';
-          selectedOpts[type] = { value: b.dataset.value, delta: parseFloat(b.dataset.delta) };
+          selectedOpts[type] = { value: b.dataset.value, delta: parseFloat(b.dataset.delta) || 0, label: b.dataset.label, optLabel: b.dataset.optLabel };
+          panel.querySelector('.q-error')?.remove();
         });
       });
 
@@ -359,21 +370,30 @@
       // Quantité
       const qVal = panel.querySelector('.q-val');
       panel.querySelector('.q-dec').addEventListener('click', () => { if (qty > 1) { qty--; qVal.textContent = qty; } });
-      panel.querySelector('.q-inc').addEventListener('click', () => { qty++; qVal.textContent = qty; });
+      panel.querySelector('.q-inc').addEventListener('click', () => { if (qty < 50) { qty++; qVal.textContent = qty; } });
 
       // Ajouter
       panel.querySelector('.q-add').addEventListener('click', () => {
+        const missing = (p.options || []).filter(o => !selectedOpts[o.type]);
+        if (missing.length) {
+          if (!panel.querySelector('.q-error')) {
+            panel.insertAdjacentHTML('afterbegin', `<p class="q-error" style="color:#b91c1c;font-size:11px;margin:0 0 8px">Veuillez choisir : ${missing.map(o => o.label).join(', ')}</p>`);
+          }
+          return;
+        }
         let price = p.price;
         const opts = {};
+        const labels = {};
         for (const [type, sel] of Object.entries(selectedOpts)) {
           opts[type] = sel.value;
+          labels[sel.optLabel] = sel.label;
           price += sel.delta;
         }
         const message = msgField.value.trim();
         const cart = JSON.parse(localStorage.getItem('cart') || '[]');
         const existing = cart.find(c => c.id === p.id && JSON.stringify(c.options) === JSON.stringify(opts) && c.message === message);
-        if (existing) existing.qty += qty;
-        else cart.push({ id: p.id, name: p.name, image: p.images[0] || '', price, options: opts, message, qty });
+        if (existing) existing.qty = Math.min(50, existing.qty + qty);
+        else cart.push({ id: p.id, name: p.name, image: p.images[0] || '', price, options: opts, options_labels: labels, message, qty });
         localStorage.setItem('cart', JSON.stringify(cart));
         updateCartBadge();
         panel.style.display = 'none';

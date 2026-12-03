@@ -90,8 +90,9 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Quantité invalide.' });
     }
 
-    const product = db.prepare('SELECT * FROM products WHERE id = ?').get(item.id);
-    if (!product || !product.active) {
+    const product = db.prepare(`SELECT p.*, c.active AS category_active FROM products p
+      LEFT JOIN categories c ON c.id = p.category_id WHERE p.id = ?`).get(item.id);
+    if (!product || !product.active || product.category_active === 0) {
       return res.status(409).json({ error: `« ${item.name || 'Un article'} » n'est plus disponible. Retirez-le de votre panier.` });
     }
 
@@ -101,6 +102,7 @@ router.post('/', async (req, res) => {
     // Toutes les options du produit doivent être choisies, et chaque choix doit exister
     let unitPrice = product.price;
     const chosen = item.options || {};
+    const optionLabels = {};   // libellés lisibles (« Format : 30 € ») pour les emails, factures, tournée
     for (const opt of options) {
       const value = chosen[opt.type];
       const choice = value != null ? (opt.choices || []).find(c => String(c.value) === String(value)) : null;
@@ -108,6 +110,7 @@ router.post('/', async (req, res) => {
         return res.status(400).json({ error: `Option manquante ou invalide pour « ${product.name} » (${opt.label}).` });
       }
       unitPrice += choice.priceDelta || 0;
+      optionLabels[opt.label] = choice.label;
     }
     unitPrice = Math.round(unitPrice * 100) / 100;
 
@@ -126,6 +129,7 @@ router.post('/', async (req, res) => {
       price: unitPrice,
       qty,
       options: chosen,
+      options_labels: optionLabels,
       message: typeof item.message === 'string' ? item.message.slice(0, 500) : '',
       // Taux de TVA figé au moment de la vente (ne doit jamais changer
       // rétroactivement sur une facture déjà émise si le taux produit change).
@@ -212,7 +216,7 @@ router.post('/', async (req, res) => {
         reference: checkoutRef,
         amount: total,
         description: `Commande Fleurs de Nila : ${pricedCart.map(i => i.name).join(', ')}`,
-        redirectUrl: `${process.env.FRONTEND_URL}/boutique/confirmation.html`,
+        redirectUrl: `${process.env.FRONTEND_URL || 'https://www.fleursdenila.fr'}/boutique/confirmation.html`,
         returnUrl: `${apiBase}/api/webhook/sumup`
       });
     } catch (err) {

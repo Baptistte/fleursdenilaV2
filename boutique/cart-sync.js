@@ -14,16 +14,23 @@
       const byId = new Map(products.map(p => [p.id, p]));
       const removed = [];
       let repriced = false;
+      let relabeled = false;
 
       const synced = cart.filter(item => {
         const p = byId.get(item.id);
         if (!p) { removed.push(item.name); return false; }
         let price = p.price;
+        const labels = {};
         for (const opt of p.options || []) {
           const value = item.options?.[opt.type];
           const choice = (opt.choices || []).find(c => String(c.value) === String(value));
           if (!choice) { removed.push(item.name); return false; }
           price += choice.priceDelta || 0;
+          labels[opt.label] = choice.label;
+        }
+        if (JSON.stringify(labels) !== JSON.stringify(item.options_labels || {})) {
+          item.options_labels = labels;   // affichage « Format : 30 € » dans le panier
+          relabeled = true;
         }
         price = Math.round(price * 100) / 100;
         if (price !== item.price || p.name !== item.name) {
@@ -34,9 +41,10 @@
         return true;
       });
 
-      if (!removed.length && !repriced) return;
+      if (!removed.length && !repriced && !relabeled) return;
       localStorage.setItem('cart', JSON.stringify(synced));
       window.dispatchEvent(new CustomEvent('cart:updated'));
+      if (!removed.length && !repriced) return;   // simples libellés : rien à signaler
 
       const parts = [];
       if (removed.length) {

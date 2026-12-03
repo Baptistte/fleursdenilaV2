@@ -531,7 +531,13 @@ router.post('/slots/recurring', (req, res) => {
 router.delete('/slots/:id', (req, res) => {
   const slot = db.prepare('SELECT * FROM slots WHERE id = ?').get(req.params.id);
   if (!slot) return res.status(404).json({ error: 'Créneau introuvable' });
-  db.prepare('DELETE FROM slots WHERE id = ?').run(req.params.id);
+  // Un créneau qui porte des commandes est conservé (date et heure de ces commandes)
+  const booked = db.prepare('SELECT COUNT(*) AS n FROM orders WHERE slot_id = ?').get(slot.id).n;
+  if (booked) {
+    return res.status(409).json({ error: `Ce créneau a ${booked} commande${booked > 1 ? 's' : ''} : il ne peut pas être supprimé. Mettez sa capacité à 0 pour ne plus le proposer aux clients.` });
+  }
+  db.prepare('DELETE FROM slot_holds WHERE slot_id = ?').run(slot.id);
+  db.prepare('DELETE FROM slots WHERE id = ?').run(slot.id);
   res.json({ ok: true });
 });
 
@@ -540,12 +546,16 @@ router.delete('/slots/:id', (req, res) => {
 router.delete('/slots', (req, res) => {
   const { date } = req.query;
   if (!date) return res.status(400).json({ error: 'Paramètre date requis' });
+  // Les créneaux qui portent des commandes sont conservés (les commandes gardent leur date) ;
+  // le jour bloqué n'est de toute façon plus proposé aux clients.
   const block = db.transaction(() => {
-    const info = db.prepare('DELETE FROM slots WHERE date = ?').run(date);
+    db.prepare('DELETE FROM slot_holds WHERE slot_id IN (SELECT id FROM slots WHERE date = ? AND id NOT IN (SELECT slot_id FROM orders WHERE slot_id IS NOT NULL))').run(date);
+    const info = db.prepare('DELETE FROM slots WHERE date = ? AND id NOT IN (SELECT slot_id FROM orders WHERE slot_id IS NOT NULL)').run(date);
+    const kept = db.prepare('SELECT COUNT(*) AS n FROM slots WHERE date = ?').get(date).n;
     db.prepare('INSERT OR IGNORE INTO blocked_dates (date) VALUES (?)').run(date);
-    return info.changes;
+    return { deleted: info.changes, kept };
   });
-  res.json({ ok: true, deleted: block() });
+  res.json({ ok: true, ...block() });
 });
 
 // DELETE /api/admin/blocked-days/:date — débloquer un jour

@@ -451,6 +451,8 @@
         image: currentProduct.images[0] || '',
         price,
         options: { ...selectedOptions },
+        options_labels: Object.fromEntries((currentProduct.options || []).map(o =>
+          [o.label, (o.choices.find(c => c.value === selectedOptions[o.type]) || {}).label])),
         message,
         qty
       };

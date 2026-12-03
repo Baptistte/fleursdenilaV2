@@ -349,18 +349,18 @@
           deliveryLine = `<div class="flex justify-between text-gray-400"><span>Livraison (${deliveryCommune})</span><span>${deliveryChecking ? 'calcul…' : 'selon l\'adresse'}</span></div>`;
         } else if (delivery > 0) {
           const missing = Math.max(0, DELIVERY.thresholdFor(deliveryZone) - sub);
-          deliveryLine = `<div class="flex justify-between text-gray-400"><span>Livraison (${DELIVERY.LABELS[deliveryZone]})</span><span>${delivery.toFixed(2)} €</span></div>
-            <div class="text-xs text-gray-400">Offerte dès ${DELIVERY.fmt(DELIVERY.thresholdFor(deliveryZone))} d'achat, encore ${missing.toFixed(2)} €</div>`;
+          deliveryLine = `<div class="flex justify-between text-gray-400"><span>Livraison (${DELIVERY.LABELS[deliveryZone]})</span><span>${delivery.toFixed(2).replace('.', ',')} €</span></div>
+            <div class="text-xs text-gray-400">Offerte dès ${DELIVERY.fmt(DELIVERY.thresholdFor(deliveryZone))} d'achat, encore ${missing.toFixed(2).replace('.', ',')} €</div>`;
         } else {
           deliveryLine = `<div class="text-green-700 text-xs">Livraison offerte (dès ${DELIVERY.fmt(DELIVERY.thresholdFor(deliveryZone))})</div>`;
         }
       }
 
       document.getElementById('cart-summary').innerHTML = [
-        ...cart.map(i => `<div class="flex justify-between"><span>${i.name} ×${i.qty}</span><span>${(i.price * i.qty).toFixed(2)} €</span></div>`),
+        ...cart.map(i => `<div class="flex justify-between"><span>${i.name} ×${i.qty}</span><span>${(i.price * i.qty).toFixed(2).replace('.', ',')} €</span></div>`),
         deliveryLine
       ].join('');
-      document.getElementById('total-display').textContent = total.toFixed(2) + ' €';
+      document.getElementById('total-display').textContent = total.toFixed(2).replace('.', ',') + ' €';
     }
 
     // --- Dates disponibles (J+1 à J+7) ---
@@ -861,7 +861,7 @@
       if (isDelivery) {
         recap += `<div class="text-gray-400">${address.street}${address.extra ? ', ' + address.extra : ''}, ${address.zip} ${address.city}</div>`;
         recap += delivery > 0
-          ? `<div class="text-gray-400">Frais de livraison (${DELIVERY.LABELS[deliveryZone]}) : ${delivery.toFixed(2)} €</div>`
+          ? `<div class="text-gray-400">Frais de livraison (${DELIVERY.LABELS[deliveryZone]}) : ${delivery.toFixed(2).replace('.', ',')} €</div>`
           : `<div class="text-green-700 text-xs">Livraison offerte</div>`;
       } else {
         recap += `<div class="text-gray-400">📍 Fleurs de Nila, Nîmes</div>`;

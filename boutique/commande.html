@@ -340,14 +340,14 @@
       if (orderSlot?.mode === 'delivery') {
         const zoneLabel = orderSlot.zone && DELIVERY.LABELS[orderSlot.zone] ? ` (${DELIVERY.LABELS[orderSlot.zone]})` : '';
         deliveryLine = delivery > 0
-          ? `<div class="flex justify-between text-gray-400"><span>Livraison${zoneLabel}</span><span>${delivery.toFixed(2)} €</span></div>`
+          ? `<div class="flex justify-between text-gray-400"><span>Livraison${zoneLabel}</span><span>${delivery.toFixed(2).replace('.', ',')} €</span></div>`
           : `<div class="text-green-700 text-xs">Livraison offerte</div>`;
       }
       document.getElementById('cart-summary').innerHTML = [
-        ...cart.map(i => `<div class="flex justify-between"><span>${i.name} ×${i.qty}</span><span>${(i.price * i.qty).toFixed(2)} €</span></div>`),
+        ...cart.map(i => `<div class="flex justify-between"><span>${i.name} ×${i.qty}</span><span>${(i.price * i.qty).toFixed(2).replace('.', ',')} €</span></div>`),
         deliveryLine
       ].join('');
-      document.getElementById('total-display').textContent = total.toFixed(2) + ' €';
+      document.getElementById('total-display').textContent = total.toFixed(2).replace('.', ',') + ' €';
     }
 
     function renderSlotRecap() {

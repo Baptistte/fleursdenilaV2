@@ -148,7 +148,7 @@
       if (cart.length) {
         html += `<div class="border-t border-gray-100 mt-3 pt-3 space-y-1">`;
         cart.forEach(i => {
-          html += `<div class="flex justify-between"><span>${i.name} ×${i.qty}</span><span>${(i.price * i.qty).toFixed(2)} €</span></div>`;
+          html += `<div class="flex justify-between"><span>${i.name} ×${i.qty}</span><span>${(i.price * i.qty).toFixed(2).replace('.', ',')} €</span></div>`;
         });
         html += `</div>`;
       }

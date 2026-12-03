@@ -1933,7 +1933,7 @@
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
         <div class="field-group">
           <label class="field-label">Prix de base (€) *</label>
-          <input id="f-price" class="field-input" type="number" min="0" step="1" placeholder="35">
+          <input id="f-price" class="field-input" type="number" min="0" step="0.01" placeholder="35">
         </div>
         <div class="field-group">
           <label class="field-label">Stock</label>
@@ -2084,6 +2084,23 @@ let currentCategoryFilter = '';
   if (el) el.textContent = s.charAt(0).toUpperCase() + s.slice(1);
 })();
 
+// Options d'un article en clair (« Format : 30 € · Couleur : Rose ») ; secours pour les
+// commandes enregistrées avant les libellés (codes internes size / color)
+const OPTION_NAMES = { size: 'Format', color: 'Couleur' };
+function optionsText(i) {
+  const labels = i.options_labels && Object.keys(i.options_labels).length
+    ? i.options_labels
+    : Object.fromEntries(Object.entries(i.options || {}).map(([k, v]) => [OPTION_NAMES[k] || k, k === 'size' && /^\d+$/.test(v) ? `${v} €` : v]));
+  return Object.entries(labels).map(([k, v]) => `${k} : ${v}`).join(' · ');
+}
+
+// Horodatages de la base (« 2026-12-04 09:30:00 ») : enregistrés en UTC, sans fuseau.
+// new Date() les lirait comme une heure locale (1 à 2 h d'écart) : ils sont relus en UTC.
+function utcDate(s) {
+  if (!s) return new Date(NaN);
+  return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : String(s).replace(' ', 'T') + 'Z');
+}
+
 // Date au format YYYY-MM-DD selon l'heure locale (Nîmes), jamais via toISOString()
 // qui donne la date UTC : entre minuit et 1 h, c'était encore « hier ».
 function ymdLocal(d) {
@@ -2214,8 +2231,7 @@ function renderTournee(date, orders) {
       let addr = null;
       try { addr = o.customer_address ? JSON.parse(o.customer_address) : null; } catch { addr = null; }
       const items = (o.items || []).map(i => {
-        const opts = i.options && Object.keys(i.options).length
-          ? ` <span class="to-muted">(${Object.entries(i.options).map(([k, v]) => `${esc(k)} : ${esc(v)}`).join(', ')})</span>` : '';
+        const opts = optionsText(i) ? ` <span class="to-muted">(${esc(optionsText(i))})</span>` : '';
         const msg = i.message ? `<div class="to-muted" style="padding-left:12px">✉ « ${esc(i.message)} »</div>` : '';
         return `<div>• ${esc(i.name)} ×${i.qty}${opts}${msg}</div>`;
       }).join('');
@@ -2238,7 +2254,7 @@ function renderTournee(date, orders) {
         <div>
           <div class="to-line to-muted" style="margin-bottom:2px">Produits</div>
           <div class="to-line">${items}</div>
-          <div class="to-line" style="margin-top:4px;font-weight:600">${Number(o.total).toFixed(2)} €</div>
+          <div class="to-line" style="margin-top:4px;font-weight:600">${Number(o.total).toFixed(2).replace('.', ',')} €</div>
         </div>
       </div>`;
     }).join('')}
@@ -2284,14 +2300,14 @@ function renderClients() {
   }
 
   tbody.innerHTML = list.map((c, i) => {
-    const last = new Date(c.lastOrderAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+    const last = utcDate(c.lastOrderAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' });
     return `
     <tr onclick="toggleClientOrders(${i})" style="cursor:pointer" data-idx="${i}">
       <td style="font-weight:600">${esc(c.name)}</td>
       <td style="white-space:nowrap"><a href="tel:${esc(c.phone)}" onclick="event.stopPropagation()" style="color:var(--navy2)">${formatPhone(c.phone)}</a></td>
       <td style="font-size:12px;color:#64748b">${c.email ? esc(c.email) : '<span style="color:#cbd5e1">-</span>'}</td>
       <td>${c.ordersCount}${c.paidCount !== c.ordersCount ? ` <span style="color:#94a3b8;font-size:11px">(${c.paidCount} payée${c.paidCount > 1 ? 's' : ''})</span>` : ''}</td>
-      <td style="font-weight:700" class="tabular">${c.totalSpent.toFixed(2)} €</td>
+      <td style="font-weight:700" class="tabular">${c.totalSpent.toFixed(2).replace('.', ',')} €</td>
       <td style="font-size:12px;color:#94a3b8">${last}</td>
     </tr>
     <tr class="client-orders-row" data-detail="${i}" style="display:none">
@@ -2302,8 +2318,8 @@ function renderClients() {
             <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.items.map(it => `${esc(it.name)} ×${it.qty}`).join(', ')}</span>
             <span class="badge ${o.delivery_type === 'delivery' ? 'badge-blue' : 'badge-gray'}">${o.delivery_type === 'delivery' ? 'Livraison' : 'Retrait'}</span>
             ${statusBadge(o.status)}
-            <span style="font-weight:700;white-space:nowrap" class="tabular">${o.total.toFixed(2)} €</span>
-            <span style="color:#94a3b8;white-space:nowrap">${new Date(o.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' })}</span>
+            <span style="font-weight:700;white-space:nowrap" class="tabular">${o.total.toFixed(2).replace('.', ',')} €</span>
+            <span style="color:#94a3b8;white-space:nowrap">${utcDate(o.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' })}</span>
           </div>`).join('')}
       </td>
     </tr>`;
@@ -2364,14 +2380,14 @@ function renderFactures() {
 
   tbody.innerHTML = list.map(o => {
     const items = (o.items || []).map(i => `${esc(i.name)} ×${i.qty}`).join(', ');
-    const d = o.created_at ? new Date(o.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '-';
+    const d = o.created_at ? utcDate(o.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '-';
     return `<tr>
       <td><input type="checkbox" class="inv-check" data-id="${o.id}" ${_invSelection.has(o.id) ? 'checked' : ''} style="width:15px;height:15px;cursor:pointer"></td>
       <td style="font-size:11px;color:#94a3b8;font-weight:700">#${o.id}</td>
       <td style="font-weight:600">${esc(o.customer_name)}${o.invoice_requested ? ` <span class="badge badge-amber" title="${o.invoice_info ? ('Facturer : ' + esc(o.invoice_info)) : 'Facture demandée par le client'}" style="cursor:help">🧾 demandée</span>` : ''}${o.invoice_number ? ` <span class="badge badge-gray" title="Facture déjà émise : la rééditer garde ce numéro">${esc(o.invoice_number)}</span>` : ''}</td>
       <td style="white-space:nowrap;font-size:12px">${esc(o.customer_phone) || '-'}</td>
       <td style="font-size:12px;color:#64748b;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${items}</td>
-      <td style="font-weight:700" class="tabular">${o.total.toFixed(2)} €</td>
+      <td style="font-weight:700" class="tabular">${o.total.toFixed(2).replace('.', ',')} €</td>
       <td style="font-size:12px;color:#94a3b8;white-space:nowrap">${d}</td>
       <td><button onclick="openInvoice([${o.id}])" style="font-size:11px;padding:3px 10px;border-radius:6px;border:1px solid #fde68a;background:#fef3c7;color:#b45309;cursor:pointer;font-weight:600">Facture</button></td>
     </tr>`;
@@ -2457,34 +2473,33 @@ async function openInvoice(ids) {
     const itemsSum = (o.items || []).reduce((s, i) => s + i.price * i.qty, 0);
     const deliveryFee = Math.max(0, Math.round((o.total - itemsSum) * 100) / 100);
     grandTotal += o.total;
-    const dateCmd = o.created_at ? new Date(o.created_at).toLocaleDateString('fr-FR') : '';
+    const dateCmd = o.created_at ? utcDate(o.created_at).toLocaleDateString('fr-FR') : '';
     const creneau = o.date ? `, ${o.delivery_type === 'delivery' ? 'livraison' : 'retrait'} le ${new Date(o.date + 'T12:00:00').toLocaleDateString('fr-FR')}${o.start_time ? ' (' + o.start_time + '–' + o.end_time + ')' : ''}` : '';
     return `
       <tr class="order-head"><td colspan="5">Commande n°${o.id} du ${dateCmd}${esc(creneau)}</td></tr>
       ${(o.items || []).map(i => {
-        const opts = i.options && Object.keys(i.options).length
-          ? `<div class="opts">${Object.entries(i.options).map(([k, v]) => `${esc(k)} : ${esc(v)}`).join(' · ')}</div>` : '';
+        const opts = optionsText(i) ? `<div class="opts">${esc(optionsText(i))}</div>` : '';
         const rate = Number.isFinite(i.vat_rate) ? i.vat_rate : FALLBACK_VAT_RATE;
         const lineTotal = i.price * i.qty;
         addToBucket(rate, lineTotal);
         return `<tr>
           <td>${esc(i.name)}${opts}</td>
           <td class="num">${i.qty}</td>
-          <td class="num">${i.price.toFixed(2)} €</td>
+          <td class="num">${i.price.toFixed(2).replace('.', ',')} €</td>
           <td class="num">${String(rate).replace('.', ',')}%</td>
-          <td class="num">${lineTotal.toFixed(2)} €</td>
+          <td class="num">${lineTotal.toFixed(2).replace('.', ',')} €</td>
         </tr>`;
       }).join('')}
       ${deliveryFee > 0 ? (() => {
         addToBucket(DELIVERY_VAT_RATE, deliveryFee);
-        return `<tr><td>Frais de livraison</td><td class="num">1</td><td class="num">${deliveryFee.toFixed(2)} €</td><td class="num">${DELIVERY_VAT_RATE}%</td><td class="num">${deliveryFee.toFixed(2)} €</td></tr>`;
+        return `<tr><td>Frais de livraison</td><td class="num">1</td><td class="num">${deliveryFee.toFixed(2).replace('.', ',')} €</td><td class="num">${DELIVERY_VAT_RATE}%</td><td class="num">${deliveryFee.toFixed(2).replace('.', ',')} €</td></tr>`;
       })() : ''}
     `;
   }).join('');
 
   const vatRows = Object.values(vatBuckets).sort((a, b) => b.rate - a.rate).map(b => `
-    <div class="row"><span>Total HT (TVA ${String(b.rate).replace('.', ',')}%)</span><span>${b.ht.toFixed(2)} €</span></div>
-    <div class="row"><span>dont TVA ${String(b.rate).replace('.', ',')}%</span><span>${b.tva.toFixed(2)} €</span></div>
+    <div class="row"><span>Total HT (TVA ${String(b.rate).replace('.', ',')}%)</span><span>${b.ht.toFixed(2).replace('.', ',')} €</span></div>
+    <div class="row"><span>dont TVA ${String(b.rate).replace('.', ',')}%</span><span>${b.tva.toFixed(2).replace('.', ',')} €</span></div>
   `).join('');
 
   const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
@@ -2551,7 +2566,7 @@ async function openInvoice(ids) {
   </table>
   <div class="totals">
     ${vatRows}
-    <div class="row grand"><span>Total TTC</span><span>${grandTotal.toFixed(2)} €</span></div>
+    <div class="row grand"><span>Total TTC</span><span>${grandTotal.toFixed(2).replace('.', ',')} €</span></div>
   </div>
   <div class="paid">Facture acquittée (paiement en ligne)</div>
   <footer>
@@ -2890,7 +2905,7 @@ function renderDayOrders(orders, date) {
       return `<div style="display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid #f8fafc">
         <div style="flex:1;min-width:0">
           <div style="font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px">${esc(o.customer_name)}</div>
-          <div style="font-size:11px;color:var(--muted)">${slotTime} · ${(o.total || 0).toFixed(2)} €</div>
+          <div style="font-size:11px;color:var(--muted)">${slotTime} · ${(o.total || 0).toFixed(2).replace('.', ',')} €</div>
         </div>
         <div style="font-size:10px;font-weight:600;color:${statusColor};background:${statusColor}18;padding:2px 8px;border-radius:20px;white-space:nowrap">
           ${o.status === 'paid' ? 'Payé' : o.status === 'pending' ? 'En attente' : o.status}
@@ -2912,12 +2927,12 @@ function renderKPIs(s) {
       <div class="kpi-icon-wrap">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="22" height="22"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       </div>
-      <div class="kpi-value tabular">${s.revenue.month.toFixed(2)} €</div>
+      <div class="kpi-value tabular">${s.revenue.month.toFixed(2).replace('.', ',')} €</div>
       <div class="kpi-label">Chiffre d'affaires du mois</div>
       <div class="kpi-sub">
-        <span>Aujourd'hui : ${s.revenue.today.toFixed(2)} €</span>
+        <span>Aujourd'hui : ${s.revenue.today.toFixed(2).replace('.', ',')} €</span>
         <span style="opacity:.4">·</span>
-        <span>Total : ${s.revenue.total.toFixed(2)} €</span>
+        <span>Total : ${s.revenue.total.toFixed(2).replace('.', ',')} €</span>
       </div>
       <div class="kpi-deco">€</div>
     </div>
@@ -2980,7 +2995,7 @@ function renderRecentOrders(orders) {
         <div style="font-weight:500;color:var(--text)">${esc(o.customer_name)}</div>
         <div style="font-size:11px;color:#94a3b8">${esc(o.customer_email)}</div>
       </td>
-      <td style="font-weight:600" class="tabular">${o.total.toFixed(2)} €</td>
+      <td style="font-weight:600" class="tabular">${o.total.toFixed(2).replace('.', ',')} €</td>
       <td style="font-size:12px;color:#64748b">${o.date ? o.date + (o.start_time ? ' · ' + o.start_time : '') : '<span style="color:#cbd5e1">-</span>'}</td>
       <td>${statusBadge(o.status)}</td>
     </tr>`).join('');
@@ -3074,7 +3089,7 @@ function renderProductTable() {
           <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.description || ''}</div>
         </td>
         <td>${p.category_name ? `<span class="badge badge-gray">${p.category_name}</span>` : '<span style="color:#cbd5e1">-</span>'}</td>
-        <td class="tabular" style="font-weight:600;color:var(--text)">${p.price.toFixed(2)} € <span style="font-weight:400;font-size:10.5px;color:#94a3b8">TVA ${String(p.vat_rate ?? 20).replace('.', ',')}%</span></td>
+        <td class="tabular" style="font-weight:600;color:var(--text)">${p.price.toFixed(2).replace('.', ',')} € <span style="font-weight:400;font-size:10.5px;color:#94a3b8">TVA ${String(p.vat_rate ?? 20).replace('.', ',')}%</span></td>
         <td>
           <input type="number" class="stock-input ${stockCls}" value="${p.stock}" min="0"
             data-id="${p.id}" onchange="updateStock(${p.id}, this.value, this)">
@@ -3132,7 +3147,7 @@ function renderQuotesTable() {
   }
 
   tbody.innerHTML = list.map(q => {
-    const dateRecue = q.created_at ? new Date(q.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-';
+    const dateRecue = q.created_at ? utcDate(q.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-';
     return `
       <tr>
         <td><span class="badge badge-navy">${QUOTE_CATEGORY_LABELS[q.category] || q.category}</span></td>
@@ -3472,7 +3487,7 @@ async function loadOrders() {
     tbody.innerHTML = orders.map(o => {
       const items = Array.isArray(o.items) ? o.items.map(i => `${esc(i.name)} ×${i.qty}`).join(', ') : '-';
       const modeLabel = o.delivery_type === 'delivery' ? 'Livraison' : 'Retrait';
-      const dateStr = o.created_at ? new Date(o.created_at).toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' }) : '-';
+      const dateStr = o.created_at ? utcDate(o.created_at).toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' }) : '-';
       const creneau = o.date ? `${o.date}${o.start_time ? ' · '+o.start_time : ''}` : '-';
       return `<tr>
         <td style="font-size:11px;color:#94a3b8;font-weight:700">#${o.id}${o.invoice_requested ? ` <span title="Facture demandée${o.invoice_info ? ' : ' + esc(o.invoice_info) : ''}" style="cursor:help">🧾</span>` : ''}</td>
@@ -3481,7 +3496,7 @@ async function loadOrders() {
           <div style="font-size:11px;color:#94a3b8">${esc(o.customer_email)}</div>
         </td>
         <td style="font-size:12px;color:#64748b;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" ${o.customer_note ? `title="Commentaire client : ${esc(o.customer_note)}"` : ''}>${items}${o.customer_note ? ' 💬' : ''}</td>
-        <td style="font-weight:700" class="tabular">${o.total.toFixed(2)} €</td>
+        <td style="font-weight:700" class="tabular">${o.total.toFixed(2).replace('.', ',')} €</td>
         <td><span class="badge ${o.delivery_type === 'delivery' ? 'badge-blue' : 'badge-gray'}">${modeLabel}</span></td>
         <td style="font-size:12px;color:#64748b;white-space:nowrap">${creneau}</td>
         <td>${statusBadge(o.status)}</td>
@@ -3555,12 +3570,12 @@ function exportOrdersCSV() {
     o.customer_name,
     o.customer_email,
     o.customer_phone || '',
-    o.total.toFixed(2),
+    o.total.toFixed(2).replace('.', ','),
     o.delivery_type === 'delivery' ? 'Livraison' : 'Retrait',
     o.date || '',
     o.start_time ? `${o.start_time}-${o.end_time}` : '',
     o.status,
-    o.created_at ? new Date(o.created_at).toLocaleString('fr-FR') : ''
+    o.created_at ? utcDate(o.created_at).toLocaleString('fr-FR') : ''
   ].map(v => {
     // Neutralise l'injection de formule (Excel) : une cellule ne doit pas commencer par = + - @
     let t = String(v);
@@ -3692,7 +3707,11 @@ async function addDefaultSlots() {
 }
 
 async function deleteSlot(id) {
-  await apiFetch(`/api/admin/slots/${id}`, { method: 'DELETE' });
+  const res = await apiFetch(`/api/admin/slots/${id}`, { method: 'DELETE' });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    alert(data.error || 'Suppression impossible.');
+  }
   loadSlots();
 }
 
@@ -3700,7 +3719,10 @@ async function blockDay() {
   const date = document.getElementById('slot-date-input').value;
   if (!date) { alert('Sélectionnez d\'abord une date.'); return; }
   if (!confirm(`Bloquer le ${date} ?\nSes créneaux seront supprimés et aucun ne sera proposé aux clients ce jour-là (l'auto-création est désactivée).\nLes commandes existantes ne seront pas affectées.`)) return;
-  await apiFetch(`/api/admin/slots?date=${date}`, { method: 'DELETE' });
+  const res = await apiFetch(`/api/admin/slots?date=${date}`, { method: 'DELETE' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) alert(data.error || 'Blocage impossible.');
+  else if (data.kept) alert(`Jour bloqué. ${data.kept} créneau${data.kept > 1 ? 'x' : ''} conservé${data.kept > 1 ? 's' : ''} car des commandes y sont rattachées.`);
   loadSlots();
 }
 
@@ -3962,6 +3984,14 @@ document.getElementById('btn-save').addEventListener('click', async () => {
     errEl.textContent = 'Le nom et un prix valide sont requis.';
     errEl.style.display = 'block'; return;
   }
+  // Stock vide ou à 0 : le produit disparaîtrait de la boutique sans que ce soit voulu
+  const stockRaw = document.getElementById('f-stock').value.trim();
+  if (stockRaw === '' || isNaN(parseInt(stockRaw))) {
+    errEl.textContent = 'Indiquez un stock (10000 pour un produit toujours disponible).';
+    errEl.style.display = 'block'; return;
+  }
+  if (parseInt(stockRaw) <= 0 && document.getElementById('f-active').checked
+      && !confirm('Stock à 0 : ce produit ne sera plus visible dans la boutique. Continuer ?')) return;
 
   const catVal = document.getElementById('f-category').value;
   const payload = {
@@ -4001,7 +4031,8 @@ document.getElementById('btn-save').addEventListener('click', async () => {
 document.getElementById('btn-delete').addEventListener('click', async () => {
   if (!editingId || !confirm('Supprimer définitivement ce produit ?')) return;
   try {
-    await apiFetch(`/api/admin/products/${editingId}`, { method: 'DELETE' });
+    const res = await apiFetch(`/api/admin/products/${editingId}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error();
     closeModal();
     showToast('Produit supprimé');
     await loadProducts();
@@ -4317,10 +4348,10 @@ function showEventPopup(mouseEvent, ev) {
     // Lignes produits
     const itemsHtml = ev.items.length
       ? ev.items.map(i => {
-          const opts = i.options ? Object.values(i.options).join(', ') : '';
+          const opts = esc(optionsText(i));
           return `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid #f8fafc">
             <span style="color:#374151">${esc(i.name)}${opts ? ` <span style="color:#94a3b8;font-size:11px">(${opts})</span>` : ''} ×${i.qty}</span>
-            <span style="font-weight:600;white-space:nowrap">${(i.price * i.qty).toFixed(2)} €</span>
+            <span style="font-weight:600;white-space:nowrap">${(i.price * i.qty).toFixed(2).replace('.', ',')} €</span>
           </div>`;
         }).join('')
       : '<div style="color:#94a3b8;font-size:12px">Aucun article</div>';
@@ -4369,7 +4400,7 @@ function showEventPopup(mouseEvent, ev) {
       <!-- Total -->
       <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:var(--text)">
         <span>Total</span>
-        <span style="color:#0d9488">${ev.total.toFixed(2)} €</span>
+        <span style="color:#0d9488">${ev.total.toFixed(2).replace('.', ',')} €</span>
       </div>`;
 
   } else {

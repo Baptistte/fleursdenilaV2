@@ -13,8 +13,19 @@ const BRAND = {
   navy: '#1a365d',
   navy2: '#2d5282',
   cream: '#fafafa',
-  siteUrl: process.env.FRONTEND_URL || 'https://fleursdeniladeveloppement.netlify.app',
+  // Adresse du site dans les liens des emails : FRONTEND_URL, sinon le site officiel en production
+  siteUrl: process.env.FRONTEND_URL || (process.env.NODE_ENV === 'production' ? 'https://www.fleursdenila.fr' : 'https://fleursdeniladeveloppement.netlify.app'),
 };
+
+// Options d'un article en clair (« Format : 30 € · Couleur : Rose »). Les commandes passées
+// avant l'enregistrement des libellés n'ont que les codes internes : traduction de secours.
+const OPTION_NAMES = { size: 'Format', color: 'Couleur' };
+function optionsText(i) {
+  const labels = i.options_labels && Object.keys(i.options_labels).length
+    ? i.options_labels
+    : Object.fromEntries(Object.entries(i.options || {}).map(([k, v]) => [OPTION_NAMES[k] || k, k === 'size' && /^\d+$/.test(v) ? `${v} €` : v]));
+  return Object.entries(labels).map(([k, v]) => `${k} : ${v}`).join(' · ');
+}
 
 const euros = n => Number(n).toFixed(2).replace('.', ',') + ' €';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -62,7 +73,8 @@ function orderRecap(d) {
   const items = (d.items || []).map(i => `
     <tr>
       <td style="padding:7px 0;font-size:13.5px;border-bottom:1px solid #f0f3f7;">${esc(i.name)} ×${i.qty}
-        ${i.options && Object.keys(i.options).length ? `<div style="font-size:11.5px;color:#8a97a8;">${Object.entries(i.options).map(([k, v]) => `${esc(k)} : ${esc(v)}`).join(' · ')}</div>` : ''}
+        ${optionsText(i) ? `<div style="font-size:11.5px;color:#8a97a8;">${esc(optionsText(i))}</div>` : ''}
+        ${i.message ? `<div style="font-size:11.5px;color:#8a97a8;font-style:italic;">Message joint : « ${esc(i.message)} »</div>` : ''}
       </td>
       <td align="right" style="padding:7px 0;font-size:13.5px;border-bottom:1px solid #f0f3f7;white-space:nowrap;">${euros(i.price * i.qty)}</td>
     </tr>`).join('');
@@ -234,6 +246,10 @@ const TEMPLATES = {
         P(`<strong>${esc(d.customer_name)}</strong> · <a href="tel:${esc(d.customer_phone)}" style="color:${BRAND.navy2};">${esc(d.customer_phone)}</a>` +
           (d.customer_email ? ` · ${esc(d.customer_email)}` : '')) +
         orderRecap(d) +
+        (d.customer_note
+          ? `<div style="margin:16px 0;padding:14px 16px;background:${BRAND.cream};border:1px solid #e8edf3;font-size:13px;line-height:1.7;color:#3d4f66;">` +
+            `<strong style="color:${BRAND.navy};">💬 Commentaire du client</strong><br>${esc(d.customer_note).replace(/\n/g, '<br>')}</div>`
+          : '') +
         (d.invoice_requested
           ? `<div style="margin:16px 0;padding:14px 16px;background:#fef3c7;border:1px solid #fde68a;font-size:13px;line-height:1.7;color:#92400e;">` +
             `<strong>🧾 Facture demandée</strong>` +
@@ -363,4 +379,4 @@ function sampleData(template) {
   return base;
 }
 
-module.exports = { adminEmail, bccFor, TEMPLATES, renderTemplate, sendEmail, sendOrderEmails, orderEmailData, sampleData };
+module.exports = { optionsText, adminEmail, bccFor, TEMPLATES, renderTemplate, sendEmail, sendOrderEmails, orderEmailData, sampleData };
