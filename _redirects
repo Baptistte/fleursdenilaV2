@@ -1,14 +1,14 @@
 # Netlify (site de développement) : fichiers privés jamais servis
-/api/*            /404  404!
-/doc/*            /404  404!
-/demandeclient/*  /404  404!
-/.github/*        /404  404!
-/SEO-ACTION-PLAN.md  /404  404!
-/.htaccess        /404  404!
-/.gitignore       /404  404!
-/start.sh         /404  404!
-/package.json     /404  404!
-/package-lock.json  /404  404!
-/tailwind.config.js /404  404!
-/tailwind-input.css /404  404!
-/seo-audit-fleursdenila.pdf /404  404!
+/api/*            /404.html  404!
+/doc/*            /404.html  404!
+/demandeclient/*  /404.html  404!
+/.github/*        /404.html  404!
+/SEO-ACTION-PLAN.md  /404.html  404!
+/.htaccess        /404.html  404!
+/.gitignore       /404.html  404!
+/start.sh         /404.html  404!
+/package.json     /404.html  404!
+/package-lock.json  /404.html  404!
+/tailwind.config.js /404.html  404!
+/tailwind-input.css /404.html  404!
+/seo-audit-fleursdenila.pdf /404.html  404!

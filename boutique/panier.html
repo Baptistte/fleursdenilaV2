@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title>Panier | Fleurs de Nila</title>
   <link rel="preload" as="font" href="../FleurDeLeah-Regular.woff2" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" sizes="16x16" href="../images/favicon-16x16.png">
@@ -162,6 +163,7 @@
       <span>© 2026 Fleurs de Nila · Nîmes</span>
       <div class="flex gap-6">
         <a href="../mentions-legales.html" class="hover:text-primary transition-colors">Mentions légales</a>
+        <a href="../cgv.html" class="hover:text-primary transition-colors">Conditions générales de vente</a>
         <a href="../politique-confidentialite.html" class="hover:text-primary transition-colors">Confidentialité</a>
         <a href="../plan-du-site.html" class="hover:text-primary transition-colors">Plan du site</a>
       </div>
@@ -300,7 +302,7 @@
         const index = parseInt(qtyBtn.dataset.index);
         const delta = parseInt(qtyBtn.dataset.delta);
         const cart = getCart();
-        cart[index].qty = Math.max(1, cart[index].qty + delta);
+        cart[index].qty = Math.min(50, Math.max(1, cart[index].qty + delta));   // 50 max, comme le serveur
         saveCart(cart);
         render();
       }
@@ -331,9 +333,12 @@
 
     // Panier modifié depuis un autre onglet : resynchroniser la page
     window.addEventListener('storage', e => { if (e.key === 'cart') render(); });
+    // Panier corrigé par cart-sync.js (article retiré de la vente, prix mis à jour)
+    window.addEventListener('cart:updated', render);
 
     render();
   </script>
+  <script src="cart-sync.js?v=1"></script>
   <script src="../script.js"></script>
 </body>
 </html>

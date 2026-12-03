@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title>Commande confirmée | Fleurs de Nila</title>
   <link rel="preload" as="font" href="../FleurDeLeah-Regular.woff2" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" sizes="16x16" href="../images/favicon-16x16.png">
@@ -86,7 +87,7 @@
       <p id="status-text" class="text-gray-600 leading-relaxed mb-2">Votre commande a bien été reçue et votre paiement confirmé.</p>
       <p id="order-number" class="hidden font-display text-3xl text-primary my-4"></p>
       <p id="invoice-note" class="hidden text-sm text-gray-500 mb-2">🧾 Votre facture vous sera adressée par la boutique.</p>
-      <p class="text-sm text-gray-500 mb-2">Votre créneau sera confirmé par la fleuriste. Nous vous contacterons en cas d'imprévu.</p>
+      <p id="slot-note" class="text-sm text-gray-500 mb-2">Votre créneau sera confirmé par la fleuriste. Nous vous contacterons en cas d'imprévu.</p>
       <p id="confirm-email" class="text-sm text-gray-400 mb-10"></p>
 
       <div id="order-recap" class="border border-gray-100 bg-white p-6 text-left mb-10 space-y-2 text-sm text-gray-600"></div>
@@ -103,6 +104,7 @@
       <span>© 2026 Fleurs de Nila · Nîmes</span>
       <div class="flex gap-6">
         <a href="../mentions-legales.html" class="hover:text-primary transition-colors">Mentions légales</a>
+        <a href="../cgv.html" class="hover:text-primary transition-colors">Conditions générales de vente</a>
         <a href="../politique-confidentialite.html" class="hover:text-primary transition-colors">Confidentialité</a>
         <a href="../plan-du-site.html" class="hover:text-primary transition-colors">Plan du site</a>
       </div>
@@ -186,7 +188,18 @@
       else showPending(true);
     }
 
-    if (params.get('sim') === '1' || !/^\d+$/.test(orderNumber)) clearOrderData();   // mode test / pas de commande mémorisée
+    function showNoOrder() {
+      document.getElementById('status-icon').className = 'w-16 h-16 rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mx-auto mb-8';
+      document.getElementById('status-icon').innerHTML = '<span class="text-2xl">🌸</span>';
+      document.getElementById('status-title').textContent = 'Aucune commande en cours';
+      document.getElementById('status-text').textContent = 'Vous retrouverez ici la confirmation de votre commande après le paiement.';
+      ['confirm-email', 'order-recap', 'order-number', 'invoice-note', 'slot-note'].forEach(id => {
+        document.getElementById(id).style.display = 'none';
+      });
+    }
+
+    if (params.get('sim') === '1' && /^\d+$/.test(orderNumber)) clearOrderData();   // mode test (simulation)
+    else if (!/^\d+$/.test(orderNumber) || !localStorage.getItem('order_token')) showNoOrder();   // page ouverte sans commande
     else { showPending(false); checkPayment(); }
 
     // Bouton fermer menu mobile

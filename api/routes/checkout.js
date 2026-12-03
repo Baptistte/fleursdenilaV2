@@ -57,9 +57,25 @@ router.post('/', async (req, res) => {
   const hold = slot_token
     ? db.prepare('SELECT * FROM slot_holds WHERE slot_id = ? AND token = ?').get(slot_id, slot_token)
     : null;
-  if (!hold || hold.expires_at <= nowIso) {
+  // Client revenu de la page SumUp pour réessayer : sa réservation a été consommée par sa
+  // première tentative (commande « en attente » qui occupe la place). Cette tentative est
+  // reprise : elle sera annulée au profit de la nouvelle, sans repasser par le choix du créneau.
+  const retry = req.body.retry_order;
+  const retryOrder = retry && Number.isInteger(retry.id) && typeof retry.token === 'string'
+    ? db.prepare(`SELECT * FROM orders WHERE id = ? AND status = 'pending' AND slot_id = ?
+        AND created_at > datetime('now', '-30 minutes')`).get(retry.id, slot.id)
+    : null;
+  const retryValid = Boolean(retryOrder?.access_token && retryOrder.access_token.length === retry.token.length
+    && crypto.timingSafeEqual(Buffer.from(retryOrder.access_token), Buffer.from(retry.token)));
+
+  if ((!hold || hold.expires_at <= nowIso) && !retryValid) {
     return res.status(409).json({ error: 'Votre réservation de créneau a expiré. Veuillez en choisir un autre.', code: 'slot' });
   }
+  // La tentative précédente libère sa place au moment où la nouvelle commande est créée
+  const releaseRetry = () => {
+    if (!retryValid) return;
+    db.prepare("UPDATE orders SET status = 'cancelled', cancel_reason = 'retry' WHERE id = ? AND status = 'pending'").run(retryOrder.id);
+  };
 
   // ── Re-tarification autoritaire côté serveur ─────────────────────────
   // Les prix envoyés par le navigateur sont IGNORÉS : chaque article est
@@ -172,6 +188,7 @@ router.post('/', async (req, res) => {
       );
       // La commande occupe la place : le hold est consommé. Décrément des stocks (pas de webhook en simulation)
       db.prepare('DELETE FROM slot_holds WHERE token = ?').run(slot_token);
+      releaseRetry();
       const updateStock = db.prepare('UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?');
       for (const item of pricedCart) updateStock.run(item.qty, item.id);
       return result.lastInsertRowid;
@@ -232,6 +249,10 @@ router.post('/', async (req, res) => {
 
     // La commande pending occupe la place pendant 30 min (cf. slotAvailability) : hold consommé
     db.prepare('DELETE FROM slot_holds WHERE token = ?').run(slot_token);
+    if (retryValid) {
+      releaseRetry();
+      sumup.deactivateCheckout(retryOrder.sumup_checkout_id);   // l'ancienne page de paiement n'est plus utilisable
+    }
 
     // orderId : numéro de commande, mémorisé par le front pour la page de confirmation
     // (le retour SumUp ne le transmet pas)

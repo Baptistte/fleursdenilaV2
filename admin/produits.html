@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title>Admin | Fleurs de Nila</title>
   <link rel="preload" as="font" href="../FleurDeLeah-Regular.woff2" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" sizes="16x16" href="../images/favicon-16x16.png">
@@ -2083,6 +2084,12 @@ let currentCategoryFilter = '';
   if (el) el.textContent = s.charAt(0).toUpperCase() + s.slice(1);
 })();
 
+// Date au format YYYY-MM-DD selon l'heure locale (Nîmes), jamais via toISOString()
+// qui donne la date UTC : entre minuit et 1 h, c'était encore « hier ».
+function ymdLocal(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 // ─── AUTH ───
 // Échappement HTML : toute donnée saisie par un client ou un tiers doit passer par esc() avant innerHTML
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2141,7 +2148,7 @@ function navigate(section) {
 function setTourneeDate(offsetDays) {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
-  document.getElementById('tournee-date-input').value = d.toISOString().split('T')[0];
+  document.getElementById('tournee-date-input').value = ymdLocal(d);
   loadTournee();
 }
 
@@ -2156,9 +2163,9 @@ document.getElementById('tournee-date-input').addEventListener('change', loadTou
 
 function shiftTourneeDate(delta) {
   const input = document.getElementById('tournee-date-input');
-  const d = new Date((input.value || new Date().toISOString().split('T')[0]) + 'T12:00:00');
+  const d = new Date((input.value || ymdLocal(new Date())) + 'T12:00:00');
   d.setDate(d.getDate() + delta);
-  input.value = d.toISOString().split('T')[0];
+  input.value = ymdLocal(d);
   loadTournee();
 }
 
@@ -2524,9 +2531,10 @@ async function openInvoice(ids) {
     <div class="partie">
       <h3>Émetteur</h3>
       <div><strong>Fleurs de Nila</strong></div>
-      <div>Nîmes, France</div>
+      <div>SAS DAFFODIL, capital de 1 000 €</div>
+      <div>3 rue Auguste-Pellet, 30000 Nîmes, France</div>
       <div>Tél : 04 34 39 04 29</div>
-      <div>SIRET : [à compléter]</div>
+      <div>SIRET : 945 057 875 00011 · RCS Nîmes</div>
     </div>
     <div class="partie" style="text-align:right">
       <h3>Client</h3>
@@ -2547,7 +2555,7 @@ async function openInvoice(ids) {
   </div>
   <div class="paid">Facture acquittée (paiement en ligne)</div>
   <footer>
-    Fleurs de Nila, Nîmes · Tél : 04 34 39 04 29 · Prix exprimés en euros, toutes taxes comprises.
+    Fleurs de Nila, SAS DAFFODIL · 3 rue Auguste-Pellet, 30000 Nîmes · SIRET 945 057 875 00011 · Tél : 04 34 39 04 29 · Prix exprimés en euros, toutes taxes comprises.
   </footer>
 </body></html>`;
 
@@ -2728,9 +2736,9 @@ async function addRecurringSlots() {
 // Période récurrente par défaut : d'aujourd'hui à +8 semaines
 (() => {
   const t = new Date();
-  document.getElementById('rec-from').value = t.toISOString().split('T')[0];
+  document.getElementById('rec-from').value = ymdLocal(t);
   t.setDate(t.getDate() + 56);
-  document.getElementById('rec-until').value = t.toISOString().split('T')[0];
+  document.getElementById('rec-until').value = ymdLocal(t);
 })();
 
 // ─── LOGOUT ───
@@ -2768,7 +2776,7 @@ let dashTaskDayOffset = 0;
 function taskDateFromOffset(offset) {
   const d = new Date();
   d.setDate(d.getDate() + offset);
-  return d.toISOString().split('T')[0];
+  return ymdLocal(d);
 }
 
 function shiftTaskDay(delta) {
@@ -3504,16 +3512,20 @@ function validationCell(o) {
 async function validateOrder(id, action) {
   const msg = action === 'accept'
     ? `Valider le créneau de la commande #${id} ?`
-    : `Refuser la commande #${id} ?\nElle sera annulée, le créneau libéré et les stocks restitués.\n(Le remboursement SumUp reste à faire manuellement.)`;
+    : `Refuser la commande #${id} ?\nElle sera annulée, le créneau libéré, les stocks restitués et le client remboursé automatiquement par SumUp.`;
   if (!confirm(msg)) return;
   const res = await apiFetch(`/api/admin/orders/${id}/validate`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action })
   });
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
     alert(data.error || 'Erreur lors de la validation.');
+  } else if (data.refused && !data.refunded) {
+    alert(`Commande #${id} annulée.\n\n⚠️ Le remboursement automatique n'a pas pu être fait (${data.refundError}).\nRemboursez le client depuis votre espace SumUp.`);
+  } else if (data.refused) {
+    alert(`Commande #${id} annulée et client remboursé par SumUp.`);
   }
   loadOrders();
   loadDashboard();
@@ -3521,7 +3533,10 @@ async function validateOrder(id, action) {
 
 async function changeOrderStatus(id, status) {
   const label = status === 'cancelled' ? 'annuler' : 'restaurer';
-  if (!confirm(`Voulez-vous ${label} la commande #${id} ?`)) return;
+  const note = status === 'cancelled'
+    ? '\n\nLe stock est restitué. Aucun email ni remboursement : pour prévenir et rembourser le client, utilisez plutôt « Refuser ».'
+    : '\n\nLe stock est de nouveau décompté.';
+  if (!confirm(`Voulez-vous ${label} la commande #${id} ?${note}`)) return;
   await apiFetch(`/api/admin/orders/${id}/status`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -3556,14 +3571,14 @@ function exportOrdersCSV() {
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = `commandes-${new Date().toISOString().split('T')[0]}.csv`;
+  a.href = url; a.download = `commandes-${ymdLocal(new Date())}.csv`;
   a.click(); URL.revokeObjectURL(url);
 }
 
 // ═══════════════════════ CRÉNEAUX ═══════════════════════
 function initCreneaux() {
   const input = document.getElementById('slot-date-input');
-  if (!input.value) input.value = new Date().toISOString().split('T')[0];
+  if (!input.value) input.value = ymdLocal(new Date());
   // Préremplit les champs capacité avec le réglage par défaut
   apiFetch('/api/admin/settings').then(r => r.json()).then(st => {
     if (st.defaultSlotCapacity) {
@@ -3579,9 +3594,9 @@ document.getElementById('slot-date-input').addEventListener('change', loadSlots)
 
 function shiftSlotDate(delta) {
   const input = document.getElementById('slot-date-input');
-  const d = new Date((input.value || new Date().toISOString().split('T')[0]) + 'T12:00:00');
+  const d = new Date((input.value || ymdLocal(new Date())) + 'T12:00:00');
   d.setDate(d.getDate() + delta);
-  input.value = d.toISOString().split('T')[0];
+  input.value = ymdLocal(d);
   loadSlots();
 }
 
@@ -4029,7 +4044,7 @@ const CAL_COLORS = {
 };
 
 /* ── Utilitaires ── */
-function isoDate(d) { return d.toISOString().split('T')[0]; }
+function isoDate(d) { return ymdLocal(d); }
 
 function getWeekMonday(d) {
   const day = d.getDay();
@@ -4465,7 +4480,7 @@ document.getElementById('cal-today').addEventListener('click', () => {
 let selectedTaskColor = '#3b82f6';
 
 function openTaskModal(date, startTime, endTime) {
-  const today = new Date().toISOString().split('T')[0];
+  const today = ymdLocal(new Date());
   document.getElementById('task-title').value = '';
   document.getElementById('task-date').value = date || today;
   document.getElementById('task-start').value = startTime || '09:00';

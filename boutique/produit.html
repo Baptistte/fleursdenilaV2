@@ -198,6 +198,7 @@
       <span>© 2026 Fleurs de Nila · Nîmes</span>
       <div class="flex gap-6">
         <a href="../mentions-legales.html" class="hover:text-primary transition-colors">Mentions légales</a>
+        <a href="../cgv.html" class="hover:text-primary transition-colors">Conditions générales de vente</a>
         <a href="../politique-confidentialite.html" class="hover:text-primary transition-colors">Confidentialité</a>
         <a href="../plan-du-site.html" class="hover:text-primary transition-colors">Plan du site</a>
       </div>
@@ -254,6 +255,12 @@
       });
     }
 
+    // Prix au format français : 25 → « 25 », 27.5 → « 27,50 » (le symbole € suit dans la page)
+    function fmtPrice(n) {
+      const v = Math.round(Number(n) * 100) / 100;
+      return Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ',');
+    }
+
     function computePrice() {
       if (!currentProduct) return currentProduct?.price ?? 0;
       let price = currentProduct.price;
@@ -290,10 +297,9 @@
         optionGroups[opt.type] = btnGroup;
         for (const choice of opt.choices) {
           const btn = document.createElement('button');
-          const label = choice.priceDelta > 0
-            ? `${choice.label} (+${choice.priceDelta} €)`
-            : choice.priceDelta < 0
-            ? `${choice.label} (${choice.priceDelta} €)`
+          // Supplément affiché seulement si le libellé n'indique pas déjà un prix (« 30 € »)
+          const label = choice.priceDelta && !/€/.test(choice.label)
+            ? `${choice.label} (${choice.priceDelta > 0 ? '+' : ''}${fmtPrice(choice.priceDelta)} €)`
             : choice.label;
           btn.textContent = label;
           btn.className = 'px-4 py-2 border text-sm transition-colors duration-200 border-gray-200 hover:border-primary';
@@ -309,7 +315,7 @@
               b.classList.toggle('border-primary', active);
               b.classList.remove('border-red-400');
             });
-            document.getElementById('product-price').textContent = computePrice();
+            document.getElementById('product-price').textContent = fmtPrice(computePrice());
             document.getElementById('option-error').classList.add('hidden');
           });
 
@@ -390,7 +396,7 @@
         document.getElementById('breadcrumb-name').textContent = currentProduct.name;
         document.getElementById('product-name').textContent = currentProduct.name;
         document.getElementById('product-desc').textContent = currentProduct.description;
-        document.getElementById('product-price').textContent = currentProduct.price;
+        document.getElementById('product-price').textContent = fmtPrice(currentProduct.price);
 
         renderGallery(currentProduct.images);
 
@@ -408,13 +414,14 @@
       document.getElementById('error').classList.remove('hidden');
     }
 
-    // Contrôle quantité
+    // Contrôle quantité (50 maximum par article, comme côté serveur)
+    const MAX_QTY = 50;
     let qty = 1;
     document.getElementById('qty-dec').addEventListener('click', () => {
       if (qty > 1) { qty--; document.getElementById('qty-val').textContent = qty; }
     });
     document.getElementById('qty-inc').addEventListener('click', () => {
-      qty++; document.getElementById('qty-val').textContent = qty;
+      if (qty < MAX_QTY) { qty++; document.getElementById('qty-val').textContent = qty; }
     });
 
     document.getElementById('add-to-cart').addEventListener('click', () => {
@@ -454,12 +461,16 @@
         c.message === item.message
       );
       if (existing) {
-        existing.qty += qty;
+        existing.qty = Math.min(MAX_QTY, existing.qty + qty);
       } else {
         cart.push(item);
       }
 
       saveCart(cart);
+      // Prêt pour un nouvel ajout : quantité et message remis à zéro
+      qty = 1;
+      document.getElementById('qty-val').textContent = qty;
+      document.getElementById('custom-message').value = '';
       document.getElementById('added-confirm').classList.remove('hidden');
       setTimeout(() => document.getElementById('added-confirm').classList.add('hidden'), 3000);
     });
@@ -477,6 +488,7 @@
     loadProduct();
   </script>
   <script src="delivery-zones.js?v=2"></script>
+  <script src="cart-sync.js?v=1"></script>
   <script src="../script.js"></script>
   <script src="cart-drawer.js?v=4"></script>
 </body>

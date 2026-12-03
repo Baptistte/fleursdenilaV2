@@ -202,13 +202,19 @@ if (process.env.ADMIN_USER && process.env.ADMIN_PASSWORD) {
   }
 }
 
-// Catalogue réel (catégories + produits) : idempotent, sûr à chaque démarrage
-// (n'ajoute que ce qui manque, ne touche jamais aux produits existants).
+// Catalogue initial (catégories + produits) : installé UNE seule fois, sur une base vide.
+// Ensuite, c'est l'admin qui fait foi : un produit supprimé ou renommé par Manon ne doit
+// jamais réapparaître au redémarrage suivant (drapeau catalog_seeded_v1).
 try {
-  const { seedCatalog } = require('./seed-catalog');
-  const r = seedCatalog(db);
-  if (r.categoriesCreated || r.productsCreated) {
-    console.log(`Catalogue : ${r.categoriesCreated} catégorie(s) et ${r.productsCreated} produit(s) initialisés.`);
+  const seeded = db.prepare("SELECT 1 FROM settings WHERE key = 'catalog_seeded_v1'").get();
+  if (!seeded) {
+    const hasProducts = db.prepare('SELECT COUNT(*) AS n FROM products').get().n > 0;
+    if (!hasProducts) {
+      const { seedCatalog } = require('./seed-catalog');
+      const r = seedCatalog(db);
+      console.log(`Catalogue : ${r.categoriesCreated} catégorie(s) et ${r.productsCreated} produit(s) initialisés.`);
+    }
+    db.prepare("INSERT INTO settings (key, value) VALUES ('catalog_seeded_v1', '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
   }
 } catch (e) {
   console.error('Erreur lors du seed du catalogue :', e.message);
@@ -262,5 +268,7 @@ try { db.exec('ALTER TABLE orders ADD COLUMN invoice_id INTEGER DEFAULT NULL REF
 try { db.exec('ALTER TABLE slot_holds ADD COLUMN ip TEXT'); } catch { /* déjà appliquée */ }
 // Jeton secret d'une commande : seul le client qui l'a passée peut en consulter le statut
 try { db.exec('ALTER TABLE orders ADD COLUMN access_token TEXT'); } catch { /* déjà appliquée */ }
+// Motif d'annulation automatique ('retry' : tentative de paiement remplacée par une nouvelle)
+try { db.exec('ALTER TABLE orders ADD COLUMN cancel_reason TEXT'); } catch { /* déjà appliquée */ }
 
 module.exports = db;

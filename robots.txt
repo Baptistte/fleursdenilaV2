@@ -10,6 +10,11 @@ Sitemap: https://www.fleursdenila.fr/sitemap.xml
 # Interdire l'accès aux dossiers inutiles
 Disallow: /images_backup/
 Disallow: /doc/
+Disallow: /admin/
+Disallow: /boutique/panier
+Disallow: /boutique/livraison
+Disallow: /boutique/commande
+Disallow: /boutique/confirmation
 
 # Autoriser l'indexation des images
 User-agent: Googlebot-Image

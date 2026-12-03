@@ -67,7 +67,11 @@ function createCheckout({ reference, amount, description, redirectUrl, returnUrl
    est confirmé et correspond à la commande (montant, marchand), la commande passe à « payée »,
    le stock est décrémenté et les emails partent. Idempotent. Renvoie le statut de la commande. */
 async function syncOrderPayment(order) {
-  if (!order || order.status !== 'pending' || !order.sumup_checkout_id || !isConfigured()) {
+  // « En attente », ou annulée automatiquement parce que le client a relancé un paiement :
+  // si l'ancienne session SumUp a malgré tout été payée, la commande est rétablie (l'argent
+  // a été encaissé). Une commande refusée par Manon (annulée, déjà remboursée) n'est jamais rétablie.
+  const syncable = order && (order.status === 'pending' || (order.status === 'cancelled' && order.cancel_reason === 'retry'));
+  if (!syncable || !order.sumup_checkout_id || !isConfigured()) {
     return order?.status;
   }
   const checkout = await api('GET', `/v0.1/checkouts/${encodeURIComponent(order.sumup_checkout_id)}`);
@@ -83,7 +87,7 @@ async function syncOrderPayment(order) {
 
   // Transaction : seule la première confirmation (webhook ou retour client) décrémente le stock
   const confirmed = db.transaction(() => {
-    const r = db.prepare("UPDATE orders SET status = 'paid' WHERE id = ? AND status = 'pending'").run(order.id);
+    const r = db.prepare("UPDATE orders SET status = 'paid', cancel_reason = NULL WHERE id = ? AND status = ?").run(order.id, order.status);
     if (!r.changes) return false;
     const updateStock = db.prepare('UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?');
     for (const item of JSON.parse(order.items)) updateStock.run(item.qty, item.id);
@@ -97,4 +101,32 @@ async function syncOrderPayment(order) {
   return 'paid';
 }
 
-module.exports = { isConfigured, createCheckout, syncOrderPayment };
+// Désactive une session de paiement restée ouverte (client revenu sur le site pour réessayer).
+// Sans conséquence si elle est déjà expirée ou payée.
+async function deactivateCheckout(checkoutId) {
+  if (!isConfigured() || !checkoutId) return;
+  try { await api('DELETE', `/v0.1/checkouts/${encodeURIComponent(checkoutId)}`); }
+  catch (err) { console.warn('SumUp : désactivation du paiement impossible', checkoutId, err.message); }
+}
+
+// Remboursement intégral d'une commande payée en ligne (refus par la boutique).
+// Renvoie { refunded: true } ou { refunded: false, reason } : dans ce cas le remboursement
+// est à faire à la main depuis l'espace SumUp.
+async function refundOrder(order) {
+  if (!isConfigured()) return { refunded: false, reason: 'paiement en ligne non configuré' };
+  if (!order.sumup_checkout_id || order.sumup_checkout_id.startsWith('FDN-')) {
+    return { refunded: false, reason: 'commande sans paiement SumUp' };
+  }
+  try {
+    const checkout = await api('GET', `/v0.1/checkouts/${encodeURIComponent(order.sumup_checkout_id)}`);
+    const txn = (checkout.transactions || []).find(t => t.status === 'SUCCESSFUL');
+    if (!txn) return { refunded: false, reason: 'transaction introuvable' };
+    await api('POST', `/v1.0/merchants/${encodeURIComponent(process.env.SUMUP_MERCHANT_CODE)}/payments/${encodeURIComponent(txn.id)}/refunds`, {});
+    return { refunded: true };
+  } catch (err) {
+    console.error(`SumUp : remboursement de la commande #${order.id} impossible`, err.message, err.details || '');
+    return { refunded: false, reason: 'refus de SumUp' };
+  }
+}
+
+module.exports = { isConfigured, createCheckout, syncOrderPayment, deactivateCheckout, refundOrder };

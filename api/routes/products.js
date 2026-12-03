@@ -23,7 +23,7 @@ router.get('/featured', (req, res) => {
 
   // Récupère les produits sélectionnés, actifs, en conservant l'ordre choisi
   const products = ids
-    .map(id => db.prepare('SELECT * FROM products WHERE id = ? AND active = 1').get(id))
+    .map(id => db.prepare('SELECT * FROM products WHERE id = ? AND active = 1 AND stock > 0').get(id))
     .filter(Boolean);
   products.forEach(p => {
     p.images = JSON.parse(p.images);
@@ -34,7 +34,8 @@ router.get('/featured', (req, res) => {
 
 // GET /api/products/:id — détail d'un produit
 router.get('/:id', (req, res) => {
-  const product = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
+  // Produit retiré de la vente ou épuisé : introuvable côté boutique (l'admin a sa propre route)
+  const product = db.prepare('SELECT * FROM products WHERE id = ? AND active = 1 AND stock > 0').get(req.params.id);
   if (!product) return res.status(404).json({ error: 'Produit introuvable' });
   product.images = JSON.parse(product.images);
   product.options = JSON.parse(product.options);

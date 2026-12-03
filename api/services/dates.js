@@ -27,4 +27,19 @@ function isBookableDate(s) {
   return s >= today && s <= addDays(today, MAX_DAYS_AHEAD);
 }
 
-module.exports = { MAX_DAYS_AHEAD, parisToday, addDays, isValidDate, isBookableDate };
+// Décalage de l'heure de Paris (minutes) à un instant donné : +60 en hiver, +120 en été
+function parisOffsetMinutes(date) {
+  const name = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Paris', timeZoneName: 'longOffset' })
+    .formatToParts(date).find(p => p.type === 'timeZoneName')?.value || '';
+  const m = name.match(/([+-])(\d{2}):(\d{2})/);
+  return m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0;
+}
+
+// Minuit (heure de Paris) d'un jour, exprimé dans le format UTC des colonnes created_at
+function parisDayStartUTC(ymd) {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  d.setUTCMinutes(d.getUTCMinutes() - parisOffsetMinutes(new Date(`${ymd}T12:00:00Z`)));
+  return d.toISOString().replace('T', ' ').slice(0, 19);
+}
+
+module.exports = { MAX_DAYS_AHEAD, parisToday, addDays, isValidDate, isBookableDate, parisDayStartUTC };

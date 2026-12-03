@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title>Paiement | Fleurs de Nila</title>
   <link rel="preload" as="font" href="../FleurDeLeah-Regular.woff2" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" sizes="16x16" href="../images/favicon-16x16.png">
@@ -241,6 +242,7 @@
       <span>© 2026 Fleurs de Nila · Nîmes</span>
       <div class="flex gap-6">
         <a href="../mentions-legales.html" class="hover:text-primary transition-colors">Mentions légales</a>
+        <a href="../cgv.html" class="hover:text-primary transition-colors">Conditions générales de vente</a>
         <a href="../politique-confidentialite.html" class="hover:text-primary transition-colors">Confidentialité</a>
         <a href="../plan-du-site.html" class="hover:text-primary transition-colors">Plan du site</a>
       </div>
@@ -399,6 +401,14 @@
       document.getElementById('pay-btn').disabled = !e.target.checked || expired;
     });
 
+    // Retour arrière depuis la page SumUp (page restaurée par le navigateur) : bouton réactivé
+    window.addEventListener('pageshow', e => {
+      if (!e.persisted) return;
+      document.getElementById('pay-label').textContent = 'Procéder au paiement';
+      document.getElementById('pay-spinner').classList.add('hidden');
+      document.getElementById('pay-btn').disabled = !document.getElementById('cgv-accept').checked;
+    });
+
     document.getElementById('pay-btn').addEventListener('click', async () => {
       const firstname = document.getElementById('customer-firstname').value.trim();
       const lastname = document.getElementById('customer-lastname').value.trim();
@@ -458,6 +468,9 @@
             cart,
             slot_id: orderSlot.slotId,
             slot_token: orderSlot.slotToken || null,
+            // Retour depuis la page SumUp : la tentative précédente est reprise par le serveur
+            retry_order: localStorage.getItem('order_number') && localStorage.getItem('order_token')
+              ? { id: parseInt(localStorage.getItem('order_number')), token: localStorage.getItem('order_token') } : null,
             delivery_type: orderSlot.mode,
             delivery_address: orderSlot.address || null
           })
@@ -544,6 +557,7 @@
       }).catch(() => {});
     })();
   </script>
+  <script src="cart-sync.js?v=1"></script>
   <script src="../script.js"></script>
   <script src="cart-drawer.js?v=4"></script>
 </body>

@@ -8,6 +8,8 @@ const requireAdmin = require('../middleware/requireAdmin');
 const { purgeExpiredHolds, takenCount, defaultCapacity } = require('../services/slotAvailability');
 const { TEMPLATES, renderTemplate, sendEmail, sendOrderEmails, sampleData } = require('../services/mailer');
 const { getThresholds, setThreshold } = require('../services/deliveryConfig');
+const sumup = require('../services/sumup');
+const { parisToday, addDays, parisDayStartUTC } = require('../services/dates');
 
 router.use(requireAdmin);
 
@@ -61,8 +63,11 @@ router.post('/seed-demo', (req, res) => {
 
 // GET /api/admin/stats — KPIs du tableau de bord
 router.get('/stats', (req, res) => {
-  const today = new Date().toISOString().split('T')[0];
-  const firstDayOfMonth = today.slice(0, 7) + '-01';
+  // Journée et mois du calendrier de Nîmes (created_at est en UTC)
+  const today = parisToday();
+  const dayStart = parisDayStartUTC(today);
+  const dayEnd = parisDayStartUTC(addDays(today, 1));
+  const monthStart = parisDayStartUTC(today.slice(0, 7) + '-01');
 
   const totalProducts   = db.prepare("SELECT COUNT(*) as n FROM products").get().n;
   const activeProducts  = db.prepare("SELECT COUNT(*) as n FROM products WHERE active = 1").get().n;
@@ -71,12 +76,12 @@ router.get('/stats', (req, res) => {
 
   const ordersTotal     = db.prepare("SELECT COUNT(*) as n FROM orders WHERE status = 'paid'").get().n;
   const ordersToValidate = db.prepare("SELECT COUNT(*) as n FROM orders WHERE status = 'paid' AND validated = 0").get().n;
-  const ordersToday     = db.prepare("SELECT COUNT(*) as n FROM orders WHERE status = 'paid' AND date(created_at) = ?").get(today).n;
-  const ordersMonth     = db.prepare("SELECT COUNT(*) as n FROM orders WHERE status = 'paid' AND created_at >= ?").get(firstDayOfMonth).n;
+  const ordersToday     = db.prepare("SELECT COUNT(*) as n FROM orders WHERE status = 'paid' AND created_at >= ? AND created_at < ?").get(dayStart, dayEnd).n;
+  const ordersMonth     = db.prepare("SELECT COUNT(*) as n FROM orders WHERE status = 'paid' AND created_at >= ?").get(monthStart).n;
 
   const revenueTotal    = db.prepare("SELECT COALESCE(SUM(total),0) as s FROM orders WHERE status = 'paid'").get().s;
-  const revenueMonth    = db.prepare("SELECT COALESCE(SUM(total),0) as s FROM orders WHERE status = 'paid' AND created_at >= ?").get(firstDayOfMonth).s;
-  const revenueToday    = db.prepare("SELECT COALESCE(SUM(total),0) as s FROM orders WHERE status = 'paid' AND date(created_at) = ?").get(today).s;
+  const revenueMonth    = db.prepare("SELECT COALESCE(SUM(total),0) as s FROM orders WHERE status = 'paid' AND created_at >= ?").get(monthStart).s;
+  const revenueToday    = db.prepare("SELECT COALESCE(SUM(total),0) as s FROM orders WHERE status = 'paid' AND created_at >= ? AND created_at < ?").get(dayStart, dayEnd).s;
 
   res.json({
     products: { total: totalProducts, active: activeProducts, lowStock, outOfStock },
@@ -298,7 +303,20 @@ router.patch('/orders/:id/status', (req, res) => {
   }
   const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id);
   if (!order) return res.status(404).json({ error: 'Commande introuvable' });
-  db.prepare('UPDATE orders SET status = ? WHERE id = ?').run(status, req.params.id);
+  // Le stock suit le statut : une commande payée a décrémenté le stock, une annulée l'a restitué
+  const change = db.transaction(() => {
+    db.prepare('UPDATE orders SET status = ?, cancel_reason = NULL WHERE id = ?').run(status, order.id);
+    const wasCounted = order.status === 'paid';
+    const isCounted = status === 'paid';
+    if (wasCounted === isCounted) return;
+    let items = [];
+    try { items = JSON.parse(order.items); } catch { items = []; }
+    const upd = db.prepare(isCounted
+      ? 'UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?'
+      : 'UPDATE products SET stock = stock + ? WHERE id = ?');
+    for (const item of items) upd.run(item.qty, item.id);
+  });
+  change();
   res.json({ ok: true, status });
 });
 
@@ -366,7 +384,7 @@ router.get('/customers', (req, res) => {
 // PATCH /api/admin/orders/:id/validate — valider ou refuser le créneau d'une commande payée
 // Body : { action: 'accept' | 'refuse' }
 // Refus : commande annulée, créneau libéré, stocks restitués (le remboursement SumUp reste manuel).
-router.patch('/orders/:id/validate', (req, res) => {
+router.patch('/orders/:id/validate', async (req, res) => {
   const { action } = req.body;
   if (!['accept', 'refuse'].includes(action)) {
     return res.status(400).json({ error: "action invalide ('accept' | 'refuse')" });
@@ -391,9 +409,11 @@ router.patch('/orders/:id/validate', (req, res) => {
     for (const item of items) restock.run(item.qty, item.id);
   });
   refuse();
+  // Remboursement intégral automatique du paiement en ligne (sinon : à faire dans SumUp)
+  const refund = await sumup.refundOrder(order);
   sendOrderEmails('order_refused', order.id);
 
-  res.json({ ok: true, refused: true });
+  res.json({ ok: true, refused: true, refunded: refund.refunded, refundError: refund.reason || null });
 });
 
 // GET /api/admin/tournee?date=YYYY-MM-DD — commandes du jour triées par créneau

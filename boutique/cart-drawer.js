@@ -287,7 +287,7 @@
       btn.addEventListener('click', () => {
         const cart2 = getCart();
         const idx2 = parseInt(btn.dataset.idx);
-        if (btn.dataset.action === 'inc') cart2[idx2].qty++;
+        if (btn.dataset.action === 'inc') cart2[idx2].qty = Math.min(50, cart2[idx2].qty + 1);   // 50 max, comme le serveur
         else if (cart2[idx2].qty > 1) cart2[idx2].qty--;
         else { cart2.splice(idx2, 1); }
         saveCart(cart2);
@@ -353,6 +353,9 @@
 
   /* Ré-intercepter après que le DOM des pages JS soit injecté (boutique/index.html charge les produits en async) */
   window.addEventListener('load', interceptCartLinks);
+
+  /* Panier corrigé par cart-sync.js (ou la page) : volet et badges à jour */
+  window.addEventListener('cart:updated', () => { renderDrawer(); updateAllBadges(); });
 
   /* Panier modifié depuis un autre onglet : resynchroniser volet, badges et page hôte */
   window.addEventListener('storage', e => {
