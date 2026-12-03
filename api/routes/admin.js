@@ -94,11 +94,51 @@ router.get('/orders', (req, res) => {
   if (date)   { wheres.push('s.date = ?');   params.push(date); }
   const where = wheres.length ? `WHERE ${wheres.join(' AND ')}` : '';
   const order = date ? 'ORDER BY s.start_time ASC' : 'ORDER BY o.created_at DESC';
-  const query = `SELECT o.*, s.date, s.start_time, s.end_time FROM orders o LEFT JOIN slots s ON o.slot_id = s.id ${where} ${order} LIMIT ?`;
+  const query = `SELECT o.*, s.date, s.start_time, s.end_time, i.number AS invoice_number
+    FROM orders o LEFT JOIN slots s ON o.slot_id = s.id LEFT JOIN invoices i ON i.id = o.invoice_id
+    ${where} ${order} LIMIT ?`;
   params.push(parseInt(limit));
   const rows = db.prepare(query).all(...params);
   rows.forEach(o => { try { o.items = JSON.parse(o.items); } catch { o.items = []; } });
   res.json(rows);
+});
+
+// POST /api/admin/invoices — numéro de facture pour une sélection de commandes payées.
+// Première édition : nouveau numéro F-AAAA-NNNN (suite continue de l'année, date d'émission
+// enregistrée). Réédition de la même sélection : même numéro et même date.
+router.post('/invoices', (req, res) => {
+  const ids = Array.isArray(req.body.order_ids)
+    ? [...new Set(req.body.order_ids.map(Number))].filter(Number.isInteger).sort((a, b) => a - b) : [];
+  if (!ids.length || ids.length > 50) return res.status(400).json({ error: 'Sélection invalide.' });
+
+  const orders = db.prepare(`SELECT id, status, invoice_id FROM orders WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids);
+  if (orders.length !== ids.length) return res.status(404).json({ error: 'Commande introuvable.' });
+  if (orders.some(o => o.status !== 'paid')) return res.status(400).json({ error: 'Seules les commandes payées peuvent être facturées.' });
+
+  const issue = db.transaction(() => {
+    const invoiceIds = [...new Set(orders.map(o => o.invoice_id))];
+    if (invoiceIds.length === 1 && invoiceIds[0] !== null) {
+      const inv = db.prepare('SELECT * FROM invoices WHERE id = ?').get(invoiceIds[0]);
+      if (inv && inv.order_ids === JSON.stringify(ids)) return { invoice: inv };
+    }
+    const already = orders.filter(o => o.invoice_id !== null);
+    if (already.length) {
+      const nums = db.prepare(`SELECT number FROM invoices WHERE id IN (${already.map(() => '?').join(',')})`)
+        .all(...already.map(o => o.invoice_id)).map(r => r.number);
+      return { error: `Déjà facturé : commande${already.length > 1 ? 's' : ''} n°${already.map(o => o.id).join(', ')} (facture ${[...new Set(nums)].join(', ')}). Pour la rééditer, cochez uniquement ses commandes.` };
+    }
+    const year = Number(new Intl.DateTimeFormat('fr-FR', { year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date()));
+    const seq = db.prepare('SELECT COALESCE(MAX(seq), 0) + 1 AS n FROM invoices WHERE year = ?').get(year).n;
+    const number = `F-${year}-${String(seq).padStart(4, '0')}`;
+    const r = db.prepare('INSERT INTO invoices (number, year, seq, order_ids) VALUES (?, ?, ?, ?)').run(number, year, seq, JSON.stringify(ids));
+    const setInvoice = db.prepare('UPDATE orders SET invoice_id = ? WHERE id = ?');
+    ids.forEach(id => setInvoice.run(r.lastInsertRowid, id));
+    return { invoice: db.prepare('SELECT * FROM invoices WHERE id = ?').get(r.lastInsertRowid) };
+  });
+
+  const result = issue();
+  if (result.error) return res.status(409).json({ error: result.error });
+  res.json({ number: result.invoice.number, issued_at: result.invoice.issued_at });
 });
 
 // GET /api/admin/products — tous les produits (actifs et inactifs), avec le nom de leur catégorie

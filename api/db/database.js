@@ -234,4 +234,29 @@ try {
   console.error('Erreur lors du rétro-remplissage des taux de TVA :', e.message);
 }
 
+// Numéros de commande à partir de 1001 (les commandes déjà passées gardent le leur)
+try {
+  const seq = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'orders'").get();
+  if (!seq) db.prepare("INSERT INTO sqlite_sequence (name, seq) VALUES ('orders', 1000)").run();
+  else if (seq.seq < 1000) db.prepare("UPDATE sqlite_sequence SET seq = 1000 WHERE name = 'orders'").run();
+} catch (e) {
+  console.error('Erreur lors du réglage des numéros de commande :', e.message);
+}
+
+// Factures : numéro F-AAAA-NNNN attribué à la première édition puis conservé (suite
+// chronologique et continue par année, sans trou). Une facture peut regrouper plusieurs
+// commandes d'un même client ; une commande ne figure que sur une seule facture.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS invoices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    number TEXT NOT NULL UNIQUE,
+    year INTEGER NOT NULL,
+    seq INTEGER NOT NULL,
+    order_ids TEXT NOT NULL,
+    issued_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (year, seq)
+  );
+`);
+try { db.exec('ALTER TABLE orders ADD COLUMN invoice_id INTEGER DEFAULT NULL REFERENCES invoices(id)'); } catch { /* déjà appliquée */ }
+
 module.exports = db;

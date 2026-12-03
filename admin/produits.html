@@ -2359,7 +2359,7 @@ function renderFactures() {
     return `<tr>
       <td><input type="checkbox" class="inv-check" data-id="${o.id}" ${_invSelection.has(o.id) ? 'checked' : ''} style="width:15px;height:15px;cursor:pointer"></td>
       <td style="font-size:11px;color:#94a3b8;font-weight:700">#${o.id}</td>
-      <td style="font-weight:600">${esc(o.customer_name)}${o.invoice_requested ? ` <span class="badge badge-amber" title="${o.invoice_info ? ('Facturer : ' + esc(o.invoice_info)) : 'Facture demandée par le client'}" style="cursor:help">🧾 demandée</span>` : ''}</td>
+      <td style="font-weight:600">${esc(o.customer_name)}${o.invoice_requested ? ` <span class="badge badge-amber" title="${o.invoice_info ? ('Facturer : ' + esc(o.invoice_info)) : 'Facture demandée par le client'}" style="cursor:help">🧾 demandée</span>` : ''}${o.invoice_number ? ` <span class="badge badge-gray" title="Facture déjà émise : la rééditer garde ce numéro">${esc(o.invoice_number)}</span>` : ''}</td>
       <td style="white-space:nowrap;font-size:12px">${esc(o.customer_phone) || '-'}</td>
       <td style="font-size:12px;color:#64748b;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${items}</td>
       <td style="font-weight:700" class="tabular">${o.total.toFixed(2)} €</td>
@@ -2389,7 +2389,7 @@ function generateSelectedInvoice() {
   openInvoice([..._invSelection]);
 }
 
-function openInvoice(ids) {
+async function openInvoice(ids) {
   const orders = _invOrders.filter(o => ids.includes(o.id));
   if (!orders.length) return;
 
@@ -2402,8 +2402,28 @@ function openInvoice(ids) {
 
   orders.sort((a, b) => a.id - b.id);
   const c = orders[orders.length - 1]; // coordonnées de la commande la plus récente
-  const today = new Date();
-  const num = `FDN-${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}-${orders.map(o => o.id).join('.')}`;
+
+  // Fenêtre ouverte tout de suite (sinon bloquée comme popup après l'appel réseau)
+  const w = window.open('', '_blank');
+  if (!w) { alert('Autorisez les popups pour afficher la facture.'); return; }
+  w.document.write('<p style="font-family:Georgia,serif;padding:48px;color:#1a365d">Préparation de la facture…</p>');
+
+  // Numéro attribué et conservé par le serveur (même numéro et même date à chaque réédition)
+  let num, issuedAt;
+  try {
+    const res = await apiFetch('/api/admin/invoices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_ids: orders.map(o => o.id) })
+    });
+    const data = await res.json();
+    if (!res.ok) { w.close(); alert(data.error || 'Impossible de générer la facture.'); return; }
+    num = data.number;
+    issuedAt = new Date(data.issued_at.replace(' ', 'T') + 'Z');
+  } catch {
+    w.close(); alert('Impossible de générer la facture (connexion).'); return;
+  }
+  loadFactures();   // affiche le numéro attribué dans la liste
   const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
   // Taux de livraison : non rattachable à un taux de marchandise précis quand
@@ -2495,7 +2515,7 @@ function openInvoice(ids) {
     <div class="doc">
       <div class="title">Facture</div>
       <div>N° ${num}</div>
-      <div>Date : ${today.toLocaleDateString('fr-FR')}</div>
+      <div>Date : ${issuedAt.toLocaleDateString('fr-FR')}</div>
     </div>
   </div>
   <div class="parties">
@@ -2529,8 +2549,7 @@ function openInvoice(ids) {
   </footer>
 </body></html>`;
 
-  const w = window.open('', '_blank');
-  if (!w) { alert('Autorisez les popups pour afficher la facture.'); return; }
+  w.document.open();
   w.document.write(html);
   w.document.close();
 }
