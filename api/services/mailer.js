@@ -99,7 +99,7 @@ const TEMPLATES = {
     build: d => ({
       subject: `Votre commande n°${d.id} est bien reçue 🌸`,
       html: layout(
-        H(`Merci ${esc(d.firstName)} !`) +
+        H(d.firstName ? `Merci ${esc(d.firstName)} !` : 'Merci !') +
         P(`Votre commande <strong>n°${d.id}</strong> et votre paiement sont bien enregistrés. ` +
           `Votre créneau sera confirmé très prochainement par la fleuriste. Nous vous préviendrons en cas d'imprévu.`) +
         orderRecap(d) +
@@ -195,10 +195,9 @@ const TEMPLATES = {
     build: d => ({
       subject: `Votre demande de devis : ${esc(d.categoryLabel)} 🌸`,
       html: layout(
-        H(`Merci ${esc(d.firstName)} !`) +
+        H(d.firstName ? `Merci ${esc(d.firstName)} !` : 'Merci !') +
         P(`Nous avons bien reçu votre demande de devis pour <strong>${esc(d.categoryLabel)}</strong>. ` +
           `Manon vous recontactera très prochainement pour en discuter.`) +
-        (d.message ? `<div style="margin:16px 0;padding:14px 16px;background:${BRAND.cream};border:1px solid #e8edf3;font-size:13px;line-height:1.7;color:#3d4f66;"><strong style="color:${BRAND.navy};">Votre message :</strong><br>${esc(d.message)}</div>` : '') +
         P(`Une question en attendant ? Appelez-nous au <a href="tel:0434390429" style="color:${BRAND.navy2};">${BRAND.phone}</a>.`)
       )
     })

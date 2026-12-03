@@ -119,7 +119,7 @@
     const invoiceAsked = localStorage.getItem('order_invoice_sent') === '1';
 
     function clearOrderData() {
-      ['cart', 'order_slot', 'order_email', 'order_note', 'order_number', 'order_invoice_sent']
+      ['cart', 'order_slot', 'order_email', 'order_note', 'order_number', 'order_token', 'order_invoice_sent']
         .forEach(k => localStorage.removeItem(k));
     }
 
@@ -177,7 +177,8 @@
 
     async function checkPayment(attempt = 0) {
       try {
-        const r = await fetch(`${window.API_URL}/api/checkout/status/${orderNumber}`);
+        const t = encodeURIComponent(localStorage.getItem('order_token') || '');
+        const r = await fetch(`${window.API_URL}/api/checkout/status/${orderNumber}?t=${t}`);
         const { status } = await r.json();
         if (status === 'paid') return showPaid();
       } catch { /* réseau : nouvel essai */ }

@@ -50,3 +50,5 @@ jobs:
             tailwind-input.css
             start.sh
             seo-audit-fleursdenila.pdf
+            _headers
+            _redirects

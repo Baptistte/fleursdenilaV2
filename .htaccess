@@ -1,4 +1,4 @@
-# Fleurs de Nila — configuration Apache du site de production (hébergement LWS)
+# Fleurs de Nila : configuration Apache du site de production (hébergement LWS)
 # Remplace ce que faisait Netlify : HTTPS, adresse unique, URLs sans .html, cache, sécurité.
 
 Options -Indexes
@@ -48,6 +48,15 @@ DirectoryIndex index.html
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
     Header always set Strict-Transport-Security "max-age=31536000"
+
+    # Politique de sécurité du contenu (CSP) : limite ce que les pages peuvent charger et à qui
+    # elles peuvent envoyer des données. Site public : avis Elfsight, images Instagram, API.
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://elfsightcdn.com https://*.elfsightcdn.com https://*.elfsight.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.elfsightcdn.com https://*.elfsight.com; font-src 'self' data: https://fonts.gstatic.com https://*.elfsightcdn.com https://*.elfsight.com; img-src 'self' data: blob: https:; media-src 'self' https:; connect-src 'self' https://fleursdenilav2-production.up.railway.app https://*.elfsight.com https://*.elfsightcdn.com; frame-src https://*.elfsight.com https://www.google.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+    # Admin : aucune ressource externe, échanges avec l'API seulement (protège le jeton de connexion)
+    <If "%{REQUEST_URI} =~ m#^/admin(/|$)#">
+        Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://fleursdenilav2-production.up.railway.app https://www.fleursdenila.fr; font-src 'self' data:; connect-src https://fleursdenilav2-production.up.railway.app; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+        Header always set X-Frame-Options "DENY"
+    </If>
 
     # Pages, CSS et JS : toujours revalidés (les mises à jour sont visibles tout de suite)
     <FilesMatch "\.(html|css|js|xml|txt)$">

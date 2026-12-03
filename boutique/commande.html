@@ -489,6 +489,7 @@
         // Numéro de commande + choix de facture : relus par la page de confirmation
         // (le retour de paiement SumUp ne transmet pas ces informations)
         if (data.orderId) localStorage.setItem('order_number', String(data.orderId));
+        if (data.orderToken) localStorage.setItem('order_token', data.orderToken);
         localStorage.setItem('order_invoice_sent', invoiceRequested ? '1' : '0');
         localStorage.removeItem('order_invoice');
         localStorage.removeItem('order_invoice_info');

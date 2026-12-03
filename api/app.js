@@ -1,7 +1,5 @@
 require('dotenv').config();
 const express = require('express');
-const session = require('express-session');
-const SQLiteStore = require('connect-sqlite3')(session);
 const cors = require('cors');
 const path = require('path');
 
@@ -13,19 +11,21 @@ const allowedOrigins = [
   'https://www.fleursdenila.fr',                     // site de production (LWS)
   'https://fleursdenila.fr',
   'https://fleursdeniladeveloppement.netlify.app',   // front de test (Netlify)
-  'http://localhost:5500',
-  'http://127.0.0.1:5500'
+  // Postes de développement : jamais en production
+  ...(process.env.NODE_ENV === 'production' ? [] : ['http://localhost:5500', 'http://127.0.0.1:5500']),
 ].filter(Boolean);
 
-// Derrière le proxy Railway/Nginx : nécessaire pour les cookies "secure"
+// Derrière le proxy Railway : vraie IP du client (limiteurs de débit, verrouillage)
 app.set('trust proxy', 1);
 app.use(cors({
   origin: (origin, cb) => {
-    // Accepter file:// (origin vaut la chaîne "null" ou undefined) et les origines autorisées
-    if (!origin || origin === 'null' || allowedOrigins.includes(origin)) return cb(null, true);
-    cb(new Error('CORS non autorisé'));
+    // Sans en-tête Origin (appels serveur à serveur, webhook SumUp) : pas de CORS à appliquer.
+    // L'origine « null » (iframes sandbox, fichiers locaux) n'est jamais acceptée.
+    if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+    cb(null, false);
   },
-  credentials: true
+  // Authentification par jeton Bearer : aucun cookie n'est échangé
+  credentials: false
 }));
 // Le webhook SumUp a son propre parseur JSON (cf. routes/webhook.js)
 app.use((req, res, next) => (req.path.startsWith('/api/webhook') ? next() : express.json({ limit: '100kb' })(req, res, next)));
@@ -49,23 +49,6 @@ const fs = require('fs');
 const UPLOADS_DIR = require('./uploadsDir');
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '7d', immutable: true }));
-
-// Secret de session : jamais de valeur par défaut connue. En production sans SESSION_SECRET,
-// un secret aléatoire est généré au démarrage (sessions perdues à chaque redémarrage) et
-// l'anomalie est signalée dans les logs — à corriger en définissant la variable.
-let sessionSecret = process.env.SESSION_SECRET;
-if (!sessionSecret) {
-  if (process.env.NODE_ENV === 'production') console.error('SESSION_SECRET manquant en production : secret aléatoire temporaire utilisé. Définissez la variable.');
-  sessionSecret = process.env.NODE_ENV === 'production' ? require('crypto').randomBytes(32).toString('hex') : 'dev-secret-change-in-prod';
-}
-
-app.use(session({
-  store: new SQLiteStore({ db: 'sessions.sqlite', dir: path.join(__dirname, 'db') }),
-  secret: sessionSecret,
-  resave: false,
-  saveUninitialized: false,
-  cookie: { secure: process.env.NODE_ENV === 'production', httpOnly: true, maxAge: 8 * 60 * 60 * 1000 }
-}));
 
 // Cron — purge les réservations temporaires expirées toutes les minutes
 const db = require('./db/database');
@@ -107,6 +90,14 @@ app.get('/api/config', (req, res) => {
 const instagram = require('./services/instagram');
 instagram.refreshTokenIfNeeded();
 setInterval(instagram.refreshTokenIfNeeded, 24 * 60 * 60 * 1000);
+
+// Erreurs non gérées (JSON invalide, etc.) : réponse JSON sobre, jamais de trace technique
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.error('Erreur serveur :', err);
+  res.status(status).json({ error: status >= 500 ? 'Erreur serveur.' : 'Requête invalide.' });
+});
 
 app.listen(PORT, () => {
   console.log(`API Fleurs de Nila démarrée sur http://localhost:${PORT}`);

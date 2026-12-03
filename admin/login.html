@@ -354,13 +354,14 @@
         const res = await fetch(`${API}/api/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
           body: JSON.stringify({ username, password })
         });
 
         if (res.ok) {
           const data = await res.json();
-          localStorage.setItem('admin_token', data.token);
+          // Jeton gardé pour cet onglet seulement (effacé à sa fermeture), jamais dans localStorage
+          sessionStorage.setItem('admin_token', data.token);
+          localStorage.removeItem('admin_token');
           window.location.href = 'produits.html';
         } else {
           const data = await res.json();

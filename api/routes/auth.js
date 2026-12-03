@@ -6,12 +6,17 @@ const crypto = require('crypto');
 const { hashPassword, verifyPassword, isLegacy } = require('../services/passwords');
 const rateLimit = require('../middleware/rateLimit');
 
-// Anti force brute : verrouillage progressif par identifiant ET par IP.
-// 5 échecs → blocage 1 min, doublé à chaque nouvel échec (plafonné à 30 min).
-// Un succès remet le compteur à zéro.
+// Anti force brute : verrouillage progressif par IP et par couple IP + identifiant
+// (5 échecs → blocage 1 min, doublé à chaque nouvel échec, plafonné à 30 min).
+// Un attaquant ne peut donc pas bloquer le compte de Manon depuis sa propre connexion.
+// Contre une attaque répartie sur de nombreuses IP, l'identifiant seul est aussi verrouillé,
+// mais avec un seuil élevé (50 échecs) et un blocage court (5 min max).
+// Un succès remet les compteurs de la connexion à zéro.
 const failures = new Map();   // clé → { count, lockedUntil }
 const MAX_FREE_ATTEMPTS = 5;
 const MAX_LOCK_MS = 30 * 60 * 1000;
+const USER_FREE_ATTEMPTS = 50;
+const USER_MAX_LOCK_MS = 5 * 60 * 1000;
 
 function lockRemaining(keys) {
   const now = Date.now();
@@ -26,8 +31,10 @@ function registerFailure(keys) {
   for (const k of keys) {
     const f = failures.get(k) || { count: 0, lockedUntil: 0 };
     f.count += 1;
-    if (f.count >= MAX_FREE_ATTEMPTS) {
-      f.lockedUntil = Date.now() + Math.min(60 * 1000 * 2 ** (f.count - MAX_FREE_ATTEMPTS), MAX_LOCK_MS);
+    const userWide = k.startsWith('user:');
+    const free = userWide ? USER_FREE_ATTEMPTS : MAX_FREE_ATTEMPTS;
+    if (f.count >= free) {
+      f.lockedUntil = Date.now() + Math.min(60 * 1000 * 2 ** (f.count - free), userWide ? USER_MAX_LOCK_MS : MAX_LOCK_MS);
     }
     failures.set(k, f);
   }
@@ -58,7 +65,8 @@ router.post('/login', rateLimit({ windowMs: 60 * 1000, max: 20, message: 'Trop d
     return res.status(400).json({ error: 'Identifiants invalides' });
   }
 
-  const keys = [`ip:${req.ip}`, `user:${username.toLowerCase()}`];
+  const user = username.toLowerCase();
+  const keys = [`ip:${req.ip}`, `ipuser:${req.ip}|${user}`, `user:${user}`];
   const wait = lockRemaining(keys);
   if (wait > 0) {
     res.set('Retry-After', String(Math.ceil(wait / 1000)));
@@ -75,8 +83,7 @@ router.post('/login', rateLimit({ windowMs: 60 * 1000, max: 20, message: 'Trop d
     return res.status(401).json({ error: 'Identifiants incorrects' });
   }
 
-  failures.delete(keys[0]);
-  failures.delete(keys[1]);
+  keys.forEach(k => failures.delete(k));
   // Migration transparente d'un ancien hachage SHA-256 vers scrypt
   if (isLegacy(admin.password_hash)) {
     db.prepare('UPDATE admins SET password_hash = ? WHERE id = ?').run(hashPassword(password), admin.id);
@@ -92,7 +99,6 @@ router.post('/login', rateLimit({ windowMs: 60 * 1000, max: 20, message: 'Trop d
 router.post('/logout', (req, res) => {
   const token = extractToken(req);
   if (token) tokens.delete(token);
-  req.session?.destroy?.();
   res.json({ ok: true });
 });
 

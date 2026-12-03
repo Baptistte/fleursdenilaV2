@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db/database');
 const { purgeExpiredHolds, takenCount, defaultCapacity } = require('../services/slotAvailability');
+const { isBookableDate } = require('../services/dates');
 
 const DEFAULT_TIMES = [
   ['09:00', '10:00'], ['10:00', '11:00'], ['11:00', '12:00'],
@@ -13,7 +14,8 @@ const DEFAULT_TIMES = [
 // Crée automatiquement les créneaux si la date n'en a pas encore.
 router.get('/', (req, res) => {
   const { date } = req.query;
-  if (!date) return res.status(400).json({ error: 'Paramètre date requis' });
+  // Date réelle, ni passée ni trop lointaine : la route est publique et crée des créneaux
+  if (!isBookableDate(date)) return res.status(400).json({ error: 'Date invalide' });
 
   // Jour bloqué par l'admin : aucun créneau, et surtout pas d'auto-création
   const blocked = db.prepare('SELECT 1 FROM blocked_dates WHERE date = ?').get(date);

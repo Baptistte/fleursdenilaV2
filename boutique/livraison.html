@@ -451,6 +451,12 @@
           loadSlots(selectedDate);
           return;
         }
+        if (res.status === 429) {
+          // Plafond de réservations simultanées (protection contre le blocage des créneaux)
+          const data = await res.json().catch(() => ({}));
+          alert(data.error || 'Trop de réservations en cours. Réessayez dans quelques minutes.');
+          return;
+        }
         if (!res.ok) throw new Error();
         const hold = await res.json();
         slotHold = hold;

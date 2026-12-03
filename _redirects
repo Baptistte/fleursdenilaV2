@@ -1,0 +1,12 @@
+# Netlify (site de développement) : fichiers privés jamais servis
+/api/*            /404  404!
+/doc/*            /404  404!
+/demandeclient/*  /404  404!
+/.github/*        /404  404!
+/*.md             /404  404!
+/start.sh         /404  404!
+/package.json     /404  404!
+/package-lock.json  /404  404!
+/tailwind.config.js /404  404!
+/tailwind-input.css /404  404!
+/seo-audit-fleursdenila.pdf /404  404!

@@ -11,10 +11,25 @@ const CATEGORY_LABELS = {
   autre: 'Demande générale',
 };
 
+// Accusés de réception envoyés à l'adresse saisie dans le formulaire : plafonnés pour que le
+// formulaire ne puisse pas servir à envoyer des emails en masse au nom de la boutique.
+// La demande est toujours enregistrée et l'équipe toujours prévenue.
+const MAX_CONFIRMATIONS_PER_ADDRESS = 2;   // par 24 h
+const MAX_CONFIRMATIONS_TOTAL = 40;        // par 24 h, toutes adresses confondues
+function clientConfirmationAllowed(email) {
+  const since = "datetime('now', '-1 day')";
+  const total = db.prepare(`SELECT COUNT(*) n FROM messages WHERE template = 'quote_request_client' AND created_at > ${since}`).get().n;
+  const perAddress = db.prepare(`SELECT COUNT(*) n FROM messages WHERE template = 'quote_request_client' AND lower(recipient) = lower(?) AND created_at > ${since}`).get(email).n;
+  return total < MAX_CONFIRMATIONS_TOTAL && perAddress < MAX_CONFIRMATIONS_PER_ADDRESS;
+}
+
 // POST /api/quotes — demande de devis depuis la page « Nos prestations »
 // (public, pas d'authentification : simple formulaire de contact).
 router.post('/', (req, res) => {
-  const { category, name, phone, email, eventDate, message } = req.body || {};
+  const { category, name, phone, email, eventDate, message, website } = req.body || {};
+
+  // Piège anti-robot : champ invisible rempli → réponse normale, mais rien n'est enregistré ni envoyé
+  if (website) return res.status(201).json({ ok: true });
 
   if (!CATEGORY_LABELS[category]) {
     return res.status(400).json({ error: 'Catégorie invalide.' });
@@ -50,9 +65,12 @@ router.post('/', (req, res) => {
   setImmediate(async () => {
     try {
       const categoryLabel = CATEGORY_LABELS[clean.category];
-      const firstName = clean.name.split(' ')[0];
+      // Prénom repris dans l'accusé de réception seulement s'il ressemble à un prénom
+      // (jamais de lien ni de texte libre envoyé à une adresse saisie par un inconnu)
+      const first = clean.name.split(/\s+/)[0];
+      const firstName = /^[\p{L}' -]{1,30}$/u.test(first) ? first : '';
       const data = { ...clean, categoryLabel, firstName };
-      if (clean.email) {
+      if (clean.email && clientConfirmationAllowed(clean.email)) {
         await sendEmail({ template: 'quote_request_client', to: clean.email, data });
       }
       await sendEmail({ template: 'quote_request_admin', to: adminEmail(), data });

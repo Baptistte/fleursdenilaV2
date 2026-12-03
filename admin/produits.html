@@ -2086,7 +2086,9 @@ let currentCategoryFilter = '';
 // ─── AUTH ───
 // Échappement HTML : toute donnée saisie par un client ou un tiers doit passer par esc() avant innerHTML
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const adminToken = localStorage.getItem('admin_token');
+// Jeton de connexion limité à l'onglet (sessionStorage) ; ancien emplacement nettoyé
+localStorage.removeItem('admin_token');
+const adminToken = sessionStorage.getItem('admin_token');
 if (!adminToken) window.location.href = 'login.html';
 
 function ah(extra) {
@@ -2095,7 +2097,7 @@ function ah(extra) {
 
 async function apiFetch(url, opts = {}) {
   const res = await fetch(API + url, { ...opts, headers: ah(opts.headers || {}) });
-  if (res.status === 401) { localStorage.removeItem('admin_token'); window.location.href = 'login.html'; }
+  if (res.status === 401) { sessionStorage.removeItem('admin_token'); window.location.href = 'login.html'; }
   return res;
 }
 
@@ -2734,7 +2736,7 @@ async function addRecurringSlots() {
 // ─── LOGOUT ───
 document.getElementById('logout-btn').addEventListener('click', async () => {
   await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-  localStorage.removeItem('admin_token');
+  sessionStorage.removeItem('admin_token');
   window.location.href = 'login.html';
 });
 

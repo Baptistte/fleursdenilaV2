@@ -5,8 +5,17 @@ const { quoteDelivery, thresholdForZone } = require('../deliveryZones');
 const { getThresholds } = require('../services/deliveryConfig');
 const { sendOrderEmails } = require('../services/mailer');
 const sumup = require('../services/sumup');
+const crypto = require('crypto');
+const { isBookableDate } = require('../services/dates');
+
+// Mode simulation (commande validée sans paiement) : jamais en production, sauf
+// autorisation explicite ALLOW_PAYMENT_SIMULATION=1 (démonstration).
+const simulationAllowed = () => process.env.NODE_ENV !== 'production' || process.env.ALLOW_PAYMENT_SIMULATION === '1';
 
 router.post('/', async (req, res) => {
+  if (!sumup.isConfigured() && !simulationAllowed()) {
+    return res.status(503).json({ error: 'Le paiement en ligne est momentanément indisponible. Contactez-nous au 04 34 39 04 29.' });
+  }
   const { customer_name, customer_email, customer_phone, customer_note, cart, slot_id, slot_token, delivery_type, delivery_address } = req.body;
   // Commentaire libre du client au fleuriste, distinct du message par article joint au bouquet
   const note = typeof customer_note === 'string' ? customer_note.trim().slice(0, 500) : '';
@@ -39,6 +48,10 @@ router.post('/', async (req, res) => {
   const slot = db.prepare('SELECT * FROM slots WHERE id = ?').get(slot_id);
   if (!slot) {
     return res.status(409).json({ error: 'Créneau introuvable. Veuillez en choisir un autre.', code: 'slot' });
+  }
+  // Créneau dans le passé, trop lointain ou sur un jour fermé : refusé
+  if (!isBookableDate(slot.date) || db.prepare('SELECT 1 FROM blocked_dates WHERE date = ?').get(slot.date)) {
+    return res.status(409).json({ error: 'Ce créneau n\'est plus disponible. Veuillez en choisir un autre.', code: 'slot' });
   }
   const nowIso = new Date().toISOString();
   const hold = slot_token
@@ -129,6 +142,8 @@ router.post('/', async (req, res) => {
   const total = Math.round((subtotal + deliveryCost) * 100) / 100;
 
   const checkoutRef = `FDN-${Date.now()}`;
+  // Jeton secret transmis au seul client : il protège la consultation du statut de la commande
+  const accessToken = crypto.randomBytes(16).toString('hex');
 
   // ── Mode simulation (SumUp non configuré) ──────────────────────────────
   if (!sumup.isConfigured()) {
@@ -137,8 +152,8 @@ router.post('/', async (req, res) => {
         INSERT INTO orders
           (sumup_checkout_id, customer_name, customer_email, customer_phone,
            customer_address, slot_id, items, total, delivery_type, status, customer_note,
-           invoice_requested, invoice_info, cgv_accepted_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'paid', ?, ?, ?, ?)
+           invoice_requested, invoice_info, cgv_accepted_at, access_token)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'paid', ?, ?, ?, ?, ?)
       `).run(
         checkoutRef,
         customer_name,
@@ -152,7 +167,8 @@ router.post('/', async (req, res) => {
         note,
         invoiceRequested,
         invoiceInfo,
-        nowIso
+        nowIso,
+        accessToken
       );
       // La commande occupe la place : le hold est consommé. Décrément des stocks (pas de webhook en simulation)
       db.prepare('DELETE FROM slot_holds WHERE token = ?').run(slot_token);
@@ -164,7 +180,8 @@ router.post('/', async (req, res) => {
     sendOrderEmails('order_paid', orderId, { notifyAdmin: true });
     return res.json({
       simulation: true,
-      orderId
+      orderId,
+      orderToken: accessToken
     });
   }
 
@@ -194,8 +211,8 @@ router.post('/', async (req, res) => {
       INSERT INTO orders
         (sumup_checkout_id, customer_name, customer_email, customer_phone,
          customer_address, slot_id, items, total, delivery_type, status, customer_note,
-         invoice_requested, invoice_info, cgv_accepted_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)
+         invoice_requested, invoice_info, cgv_accepted_at, access_token)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)
     `).run(
       checkout.id,
       customer_name,
@@ -209,7 +226,8 @@ router.post('/', async (req, res) => {
       note,
       invoiceRequested,
       invoiceInfo,
-      nowIso
+      nowIso,
+      accessToken
     );
 
     // La commande pending occupe la place pendant 30 min (cf. slotAvailability) : hold consommé
@@ -217,7 +235,7 @@ router.post('/', async (req, res) => {
 
     // orderId : numéro de commande, mémorisé par le front pour la page de confirmation
     // (le retour SumUp ne le transmet pas)
-    res.json({ checkoutUrl: checkout.hosted_checkout_url, orderId: Number(inserted.lastInsertRowid) });
+    res.json({ checkoutUrl: checkout.hosted_checkout_url, orderId: Number(inserted.lastInsertRowid), orderToken: accessToken });
 
   } catch (err) {
     console.error('Checkout error:', err);
@@ -228,9 +246,14 @@ router.post('/', async (req, res) => {
 // Statut d'une commande pour la page de confirmation, au retour du paiement. Si elle est
 // encore « en attente », le statut est revérifié auprès de SumUp (au cas où la notification
 // serveur ne serait pas encore arrivée). Ne renvoie que le statut, aucune donnée client.
+// Requiert ?t=<jeton de la commande> (renvoyé au client à la création de la commande).
 router.get('/status/:id', async (req, res) => {
   const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(parseInt(req.params.id));
-  if (!order) return res.status(404).json({ error: 'Commande introuvable' });
+  // Le jeton secret de la commande est exigé : les numéros se suivent, ils ne prouvent rien
+  const token = String(req.query.t || '');
+  const valid = order?.access_token && token.length === order.access_token.length
+    && crypto.timingSafeEqual(Buffer.from(token), Buffer.from(order.access_token));
+  if (!valid) return res.status(404).json({ error: 'Commande introuvable' });
   try {
     res.json({ status: await sumup.syncOrderPayment(order) });
   } catch (err) {

@@ -568,6 +568,10 @@
             <h2 class="font-display text-4xl md:text-5xl text-primary mb-2 text-center">Demander un devis</h2>
             <p class="text-gray-600 text-sm text-center mb-10">Réponse sous 48h pour fixer un premier rendez-vous, y compris pour une demande urgente.</p>
             <form class="quote-form">
+                <!-- Piège anti-robot : champ invisible que seuls les robots remplissent -->
+                <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">
+                    <label>Ne pas remplir <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+                </div>
                 <div class="mb-4">
                     <label class="block text-xs tracking-widest uppercase text-gray-400 mb-1">Quelle prestation vous intéresse ? *</label>
                     <select id="quote-category" name="category" required
@@ -745,6 +749,7 @@
                     email: form.email.value.trim(),
                     eventDate: form.eventDate.value.trim(),
                     message: form.message.value.trim(),
+                    website: form.website.value,
                 };
 
                 feedback.classList.remove('hidden', 'text-red-600', 'text-green-700');

@@ -258,5 +258,9 @@ db.exec(`
   );
 `);
 try { db.exec('ALTER TABLE orders ADD COLUMN invoice_id INTEGER DEFAULT NULL REFERENCES invoices(id)'); } catch { /* déjà appliquée */ }
+// IP à l'origine d'une réservation temporaire (plafond de réservations simultanées par IP)
+try { db.exec('ALTER TABLE slot_holds ADD COLUMN ip TEXT'); } catch { /* déjà appliquée */ }
+// Jeton secret d'une commande : seul le client qui l'a passée peut en consulter le statut
+try { db.exec('ALTER TABLE orders ADD COLUMN access_token TEXT'); } catch { /* déjà appliquée */ }
 
 module.exports = db;
