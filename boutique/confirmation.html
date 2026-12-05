@@ -77,22 +77,25 @@
   <main class="pt-24 min-h-screen flex items-center justify-center px-6 lg:px-16 py-20">
     <div class="max-w-lg w-full text-center">
       <!-- Icône succès -->
-      <div id="status-icon" class="w-16 h-16 rounded-full bg-green-50 border border-green-200 flex items-center justify-center mx-auto mb-8">
-        <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"/>
-        </svg>
+      <!-- État affiché par le script : vérification, paiement confirmé ou non finalisé -->
+      <div id="status-icon" class="w-16 h-16 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto mb-8">
+        <span class="text-2xl">⏳</span>
       </div>
 
-      <h1 id="status-title" class="font-display text-5xl lg:text-6xl text-primary mb-4">Merci !</h1>
-      <p id="status-text" class="text-gray-600 leading-relaxed mb-2">Votre commande a bien été reçue et votre paiement confirmé.</p>
+      <h1 id="status-title" class="font-display text-5xl lg:text-6xl text-primary mb-4">Un instant…</h1>
+      <p id="status-text" class="text-gray-600 leading-relaxed mb-2">Nous vérifions votre paiement auprès de SumUp.</p>
       <p id="order-number" class="hidden font-display text-3xl text-primary my-4"></p>
       <p id="invoice-note" class="hidden text-sm text-gray-500 mb-2">🧾 Votre facture vous sera adressée par la boutique.</p>
-      <p id="slot-note" class="text-sm text-gray-500 mb-2">Votre créneau sera confirmé par la fleuriste. Nous vous contacterons en cas d'imprévu.</p>
-      <p id="confirm-email" class="text-sm text-gray-400 mb-10"></p>
+      <p id="slot-note" class="hidden text-sm text-gray-500 mb-2">Votre créneau sera confirmé par la fleuriste. Nous vous contacterons en cas d'imprévu.</p>
+      <p id="confirm-email" class="hidden text-sm text-gray-400 mb-10"></p>
 
-      <div id="order-recap" class="border border-gray-100 bg-white p-6 text-left mb-10 space-y-2 text-sm text-gray-600"></div>
+      <div id="order-recap" class="hidden border border-gray-100 bg-white p-6 text-left mb-10 space-y-2 text-sm text-gray-600"></div>
 
-      <a href="index.html"
+      <a id="retry-btn" href="commande.html"
+        class="hidden block sm:inline-block bg-primary text-white py-4 px-10 mb-4 sm:mb-0 sm:mr-3 text-sm tracking-widest uppercase hover:bg-secondary transition-colors duration-300">
+        Reprendre le paiement
+      </a>
+      <a id="back-btn" href="index.html"
         class="inline-block bg-primary text-white py-4 px-10 text-sm tracking-widest uppercase hover:bg-secondary transition-colors duration-300">
         Retour à la boutique
       </a>
@@ -125,16 +128,18 @@
         .forEach(k => localStorage.removeItem(k));
     }
 
-    if (/^\d+$/.test(orderNumber)) {
-      const el = document.getElementById('order-number');
-      el.textContent = `Commande n°${orderNumber}`;
-      el.classList.remove('hidden');
-    }
-    if (invoiceAsked) document.getElementById('invoice-note').classList.remove('hidden');
+    const $ = id => document.getElementById(id);
+    const toggle = (id, on) => $(id)?.classList.toggle('hidden', !on);
 
-    if (email) {
-      document.getElementById('confirm-email').textContent = `Un email de confirmation a été envoyé à ${email}`;
+    // Détails de la commande (numéro, récapitulatif, email) : affichés seulement une fois le paiement
+    // confirmé, pour qu'un client qui a quitté la page de paiement ne croie pas avoir commandé.
+    function showDetails(on) {
+      ['order-number', 'slot-note', 'confirm-email', 'order-recap'].forEach(id => toggle(id, on));
+      toggle('invoice-note', on && invoiceAsked);
     }
+
+    if (/^\d+$/.test(orderNumber)) $('order-number').textContent = `Commande n°${orderNumber}`;
+    if (email) $('confirm-email').textContent = `Un email de confirmation a été envoyé à ${email}`;
 
     if (orderSlot) {
       const modeLabel = orderSlot.mode === 'delivery' ? 'Livraison à domicile' : 'Retrait en boutique';
@@ -152,28 +157,39 @@
         });
         html += `</div>`;
       }
-      document.getElementById('order-recap').innerHTML = html;
+      $('order-recap').innerHTML = html;
     } else {
-      document.getElementById('order-recap').style.display = 'none';
+      $('order-recap').remove();
     }
 
     // Statut réel du paiement (vérifié par le serveur auprès de SumUp) : la page n'affiche
     // « paiement confirmé » et ne vide le panier qu'une fois le paiement validé.
-    function showPending(final) {
-      document.getElementById('status-icon').className = 'w-16 h-16 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto mb-8';
-      document.getElementById('status-icon').innerHTML = '<span class="text-2xl">⏳</span>';
-      document.getElementById('status-title').textContent = final ? 'Paiement en attente' : 'Un instant…';
-      document.getElementById('status-text').textContent = final
-        ? `Nous n'avons pas encore reçu la confirmation de votre paiement. S'il a abouti, vous recevrez l'email de confirmation dans quelques minutes. Sinon, contactez-nous au ${window.DELIVERY_PHONE || '04 34 39 04 29'}.`
-        : 'Nous vérifions votre paiement auprès de SumUp.';
-      document.getElementById('confirm-email').textContent = '';
+    function setIcon(bg, html) {
+      $('status-icon').className = `w-16 h-16 rounded-full ${bg} flex items-center justify-center mx-auto mb-8`;
+      $('status-icon').innerHTML = html;
+    }
+    function showChecking() {
+      setIcon('bg-amber-50 border border-amber-200', '<span class="text-2xl">⏳</span>');
+      $('status-title').textContent = 'Un instant…';
+      $('status-text').textContent = 'Nous vérifions votre paiement auprès de SumUp.';
+      showDetails(false);
+    }
+    // Paiement abandonné ou refusé : rien n'est débité, le panier est gardé pour réessayer
+    function showUnpaid() {
+      setIcon('bg-amber-50 border border-amber-200', '<span class="text-2xl">💳</span>');
+      $('status-title').textContent = 'Paiement non finalisé';
+      $('status-text').innerHTML = 'Aucun montant n\'a été débité. Votre panier est conservé : vous pouvez reprendre le paiement quand vous le souhaitez.'
+        + '<span class="block mt-4 text-sm text-gray-400">Vous venez de payer ? Actualisez cette page dans une minute.</span>';
+      $('status-text').classList.add('mb-10');
+      showDetails(false);
+      toggle('retry-btn', true);
+      $('back-btn').className = 'block sm:inline-block border border-primary text-primary py-4 px-10 text-sm tracking-widest uppercase hover:bg-primary hover:text-white transition-colors duration-300';
     }
     function showPaid() {
-      document.getElementById('status-icon').className = 'w-16 h-16 rounded-full bg-green-50 border border-green-200 flex items-center justify-center mx-auto mb-8';
-      document.getElementById('status-icon').innerHTML = '<svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"/></svg>';
-      document.getElementById('status-title').textContent = 'Merci !';
-      document.getElementById('status-text').textContent = 'Votre commande a bien été reçue et votre paiement confirmé.';
-      if (email) document.getElementById('confirm-email').textContent = `Un email de confirmation a été envoyé à ${email}`;
+      setIcon('bg-green-50 border border-green-200', '<svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"/></svg>');
+      $('status-title').textContent = 'Merci !';
+      $('status-text').textContent = 'Votre commande a bien été reçue et votre paiement confirmé.';
+      showDetails(true);
       clearOrderData();
     }
 
@@ -184,23 +200,22 @@
         const { status } = await r.json();
         if (status === 'paid') return showPaid();
       } catch { /* réseau : nouvel essai */ }
-      if (attempt < 4) { showPending(false); setTimeout(() => checkPayment(attempt + 1), 3000); }
-      else showPending(true);
+      // Quelques essais : au retour de SumUp, la confirmation peut prendre quelques secondes
+      if (attempt < 3) setTimeout(() => checkPayment(attempt + 1), 2000);
+      else showUnpaid();
     }
 
     function showNoOrder() {
-      document.getElementById('status-icon').className = 'w-16 h-16 rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mx-auto mb-8';
-      document.getElementById('status-icon').innerHTML = '<span class="text-2xl">🌸</span>';
-      document.getElementById('status-title').textContent = 'Aucune commande en cours';
-      document.getElementById('status-text').textContent = 'Vous retrouverez ici la confirmation de votre commande après le paiement.';
-      ['confirm-email', 'order-recap', 'order-number', 'invoice-note', 'slot-note'].forEach(id => {
-        document.getElementById(id).style.display = 'none';
-      });
+      setIcon('bg-gray-50 border border-gray-200', '<span class="text-2xl">🌸</span>');
+      $('status-title').textContent = 'Aucune commande en cours';
+      $('status-text').textContent = 'Vous retrouverez ici la confirmation de votre commande après le paiement.';
+      $('status-text').classList.add('mb-10');
+      showDetails(false);
     }
 
-    if (params.get('sim') === '1' && /^\d+$/.test(orderNumber)) clearOrderData();   // mode test (simulation)
+    if (params.get('sim') === '1' && /^\d+$/.test(orderNumber)) showPaid();   // mode test (simulation)
     else if (!/^\d+$/.test(orderNumber) || !localStorage.getItem('order_token')) showNoOrder();   // page ouverte sans commande
-    else { showPending(false); checkPayment(); }
+    else { showChecking(); checkPayment(); }
 
   </script>
   <script src="../script.js"></script>
