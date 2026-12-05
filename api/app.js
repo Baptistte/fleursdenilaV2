@@ -91,6 +91,9 @@ const instagram = require('./services/instagram');
 instagram.refreshTokenIfNeeded();
 setInterval(instagram.refreshTokenIfNeeded, 24 * 60 * 60 * 1000);
 
+// Sauvegarde quotidienne de la base (14 jours gardés, cf. services/backup.js)
+require('./services/backup').scheduleBackups();
+
 // Erreurs non gérées (JSON invalide, etc.) : réponse JSON sobre, jamais de trace technique
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);

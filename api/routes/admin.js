@@ -62,6 +62,28 @@ router.post('/seed-demo', (req, res) => {
 });
 
 // GET /api/admin/stats — KPIs du tableau de bord
+// ── Sauvegardes de la base ──────────────────────────────────────────────
+const backup = require('../services/backup');
+
+// État des sauvegardes automatiques (dates des copies gardées sur le serveur)
+router.get('/backups', (req, res) => {
+  res.json({ backups: backup.listBackups().map(f => f.slice(4, 14)) });
+});
+
+// Téléchargement d'une copie complète de la base, à ranger hors du serveur
+router.get('/backup/download', async (req, res) => {
+  let tmp;
+  try {
+    tmp = await backup.snapshot();
+  } catch (err) {
+    console.error('Copie de la base impossible :', err);
+    return res.status(500).json({ error: 'Copie de la base impossible.' });
+  }
+  res.download(tmp, `fleurs-de-nila-${parisToday()}.sqlite`, () => {
+    fs.unlink(tmp, () => {});
+  });
+});
+
 router.get('/stats', (req, res) => {
   // Journée et mois du calendrier de Nîmes (created_at est en UTC)
   const today = parisToday();

@@ -1413,6 +1413,10 @@
             <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
             Export CSV
           </button>
+          <button class="btn btn-ghost btn-sm" id="backup-btn" onclick="downloadBackup()" title="Copie complète de la base (commandes, produits, devis, factures), à ranger sur votre ordinateur">
+            <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 3.6 3 8 3s8-1 8-3V7M4 7c0 2 3.6 3 8 3s8-1 8-3M4 7c0-2 3.6-3 8-3s8 1 8 3m0 5c0 2-3.6 3-8 3s-8-1-8-3"/></svg>
+            Sauvegarde
+          </button>
         </div>
       </div>
 
@@ -3590,6 +3594,25 @@ function exportOrdersCSV() {
   const a = document.createElement('a');
   a.href = url; a.download = `commandes-${ymdLocal(new Date())}.csv`;
   a.click(); URL.revokeObjectURL(url);
+}
+
+// Copie complète de la base : le serveur en garde 14 jours, celle-ci est à ranger ailleurs
+async function downloadBackup() {
+  const btn = document.getElementById('backup-btn');
+  btn.disabled = true;
+  try {
+    const res = await apiFetch('/api/admin/backup/download');
+    if (!res.ok) throw new Error();
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `fleurs-de-nila-${ymdLocal(new Date())}.sqlite`;
+    a.click(); URL.revokeObjectURL(url);
+  } catch {
+    alert('La sauvegarde n\'a pas pu être téléchargée. Réessayez dans un instant.');
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 // ═══════════════════════ CRÉNEAUX ═══════════════════════
