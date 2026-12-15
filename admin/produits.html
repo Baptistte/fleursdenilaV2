@@ -2321,7 +2321,7 @@ function renderTournee(date, orders) {
             ${o.validated ? '' : ' <span class="badge badge-amber">À valider</span>'}
             ${o.invoice_requested ? ' <span class="badge badge-amber" title="Le client a demandé une facture">🧾 Facture</span>' : ''}</div>
           <div class="to-line">${esc(o.customer_phone || '')}</div>
-          ${o.delivery_type === 'delivery' && o.recipient_name ? `<div class="to-line" style="margin-top:4px">🎁 Pour <strong>${esc(o.recipient_name)}</strong>${o.recipient_phone ? ` · ${esc(o.recipient_phone)}` : ''}</div>` : ''}
+          ${o.delivery_type === 'delivery' && (o.recipient_name || o.recipient_phone) ? `<div class="to-line" style="margin-top:4px">🎁 Pour ${[o.recipient_name && `<strong>${esc(o.recipient_name)}</strong>`, o.recipient_phone && esc(o.recipient_phone)].filter(Boolean).join(' · ')}</div>` : ''}
           <div class="to-line" style="margin-top:4px">
             ${o.delivery_type === 'delivery'
               ? `<span class="badge" style="background:#dbeafe;color:#1e40af">Livraison</span>`
@@ -2988,7 +2988,7 @@ function renderDayOrders(orders, date) {
         <div style="flex:1;min-width:0">
           <div style="font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px">${esc(o.customer_name)}</div>
           <div style="font-size:11px;color:var(--muted)">${slotTime} · ${(o.total || 0).toFixed(2).replace('.', ',')} €</div>
-          ${o.delivery_type === 'delivery' && o.recipient_name ? `<div style="font-size:11px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🎁 Pour ${esc(o.recipient_name)}</div>` : ''}
+          ${o.delivery_type === 'delivery' && (o.recipient_name || o.recipient_phone) ? `<div style="font-size:11px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🎁 Pour ${esc(o.recipient_name || o.recipient_phone)}</div>` : ''}
           ${addr ? `<div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(addr.street)}, ${esc(addr.city)}</div>` : ''}
         </div>
         ${o.delivery_type === 'delivery' ? gotoMenu(addr) : ''}
@@ -3639,8 +3639,8 @@ function renderOrderDetail(o) {
     ${o.delivery_type === 'delivery' ? `
     <div class="od-section">
       <div class="od-title">Destinataire</div>
-      ${o.recipient_name ? `
-        <div style="font-size:15px;font-weight:700;color:var(--text)">🎁 ${esc(o.recipient_name)}</div>
+      ${o.recipient_name || o.recipient_phone ? `
+        <div style="font-size:15px;font-weight:700;color:var(--text)">🎁 ${esc(o.recipient_name || 'Nom non renseigné')}</div>
         ${o.recipient_phone ? `<div class="od-row"><span>Téléphone</span><a class="od-link" href="tel:${esc(o.recipient_phone.replace(/[^\d+]/g, ''))}">${esc(o.recipient_phone)}</a></div>` : '<div class="od-row"><span>Téléphone</span><span>Non renseigné</span></div>'}`
         : '<div class="od-meta" style="font-size:13px">Le client lui-même</div>'}
     </div>` : ''}
@@ -3758,7 +3758,7 @@ async function loadOrders() {
         <td>
           <div style="font-weight:600">${esc(o.customer_name)}</div>
           <div style="font-size:11px;color:#94a3b8">${esc(o.customer_email)}</div>
-          ${o.delivery_type === 'delivery' && o.recipient_name ? `<div style="font-size:11px;color:#64748b">🎁 Pour ${esc(o.recipient_name)}</div>` : ''}
+          ${o.delivery_type === 'delivery' && (o.recipient_name || o.recipient_phone) ? `<div style="font-size:11px;color:#64748b">🎁 Pour ${esc(o.recipient_name || o.recipient_phone)}</div>` : ''}
         </td>
         <td style="font-size:12px;color:#64748b;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" ${o.customer_note ? `title="Commentaire client : ${esc(o.customer_note)}"` : ''}>${items}${o.customer_note ? ' 💬' : ''}</td>
         <td style="font-weight:700" class="tabular">${o.total.toFixed(2).replace('.', ',')} €</td>

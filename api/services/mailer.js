@@ -99,8 +99,8 @@ function orderRecap(d) {
     <strong style="color:${BRAND.navy};">${modeLabel}</strong><br>
     ${d.slot_date ? `${frDate(d.slot_date)}${d.start_time ? `, entre ${d.start_time} et ${d.end_time}` : ''}<br>` : ''}
     ${where}
-    ${d.delivery_type === 'delivery' && d.recipient_name
-      ? `<br>À l'attention de <strong>${esc(d.recipient_name)}</strong>${d.recipient_phone ? ` · ${esc(d.recipient_phone)}` : ''}` : ''}
+    ${d.delivery_type === 'delivery' && (d.recipient_name || d.recipient_phone)
+      ? `<br>Destinataire : ${[d.recipient_name && `<strong>${esc(d.recipient_name)}</strong>`, d.recipient_phone && esc(d.recipient_phone)].filter(Boolean).join(' · ')}` : ''}
   </div>`;
 }
 
@@ -247,9 +247,11 @@ const TEMPLATES = {
         H(`Nouvelle commande n°${d.id}`) +
         P(`<strong>${esc(d.customer_name)}</strong> · <a href="tel:${esc(d.customer_phone)}" style="color:${BRAND.navy2};">${esc(d.customer_phone)}</a>` +
           (d.customer_email ? ` · ${esc(d.customer_email)}` : '')) +
-        (d.delivery_type === 'delivery' && d.recipient_name
-          ? P(`🎁 Destinataire : <strong>${esc(d.recipient_name)}</strong>` +
-              (d.recipient_phone ? ` · <a href="tel:${esc(d.recipient_phone)}" style="color:${BRAND.navy2};">${esc(d.recipient_phone)}</a>` : ''))
+        (d.delivery_type === 'delivery' && (d.recipient_name || d.recipient_phone)
+          ? P(`🎁 Destinataire : ` + [
+              d.recipient_name && `<strong>${esc(d.recipient_name)}</strong>`,
+              d.recipient_phone && `<a href="tel:${esc(d.recipient_phone)}" style="color:${BRAND.navy2};">${esc(d.recipient_phone)}</a>`
+            ].filter(Boolean).join(' · '))
           : '') +
         orderRecap(d) +
         (d.customer_note

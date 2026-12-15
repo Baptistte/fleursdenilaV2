@@ -38,10 +38,11 @@ router.post('/', async (req, res) => {
   if (!/^(\+33\s?|0)[1-9]([\s.\-]?\d{2}){4}$/.test(customer_phone)) {
     return res.status(400).json({ error: 'Numéro de téléphone invalide.' });
   }
-  // Destinataire (livraison seulement) : vide quand l'acheteur se fait livrer lui-même
+  // Destinataire (livraison seulement) : vide quand l'acheteur se fait livrer lui-même.
+  // Son téléphone est demandé, son nom est facultatif.
   const recipientName = delivery_type === 'delivery' && typeof req.body.recipient_name === 'string'
     ? req.body.recipient_name.trim().slice(0, 100) : '';
-  const recipientPhone = recipientName && typeof req.body.recipient_phone === 'string'
+  const recipientPhone = delivery_type === 'delivery' && typeof req.body.recipient_phone === 'string'
     ? req.body.recipient_phone.trim() : '';
   if (recipientPhone && (recipientPhone.length > 30 || !/^(\+33\s?|0)[1-9]([\s.\-]?\d{2}){4}$/.test(recipientPhone))) {
     return res.status(400).json({ error: 'Numéro de téléphone du destinataire invalide.' });
