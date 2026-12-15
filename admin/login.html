@@ -298,14 +298,15 @@
       <!-- Erreur -->
       <div id="error-msg"></div>
 
-      <!-- Formulaire -->
+      <!-- Formulaire (balise form : reconnue par les gestionnaires de mots de passe) -->
+      <form id="login-form" novalidate>
       <div class="field">
         <label for="username">Identifiant</label>
         <div class="field-input-wrap">
           <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
           </svg>
-          <input id="username" type="text" autocomplete="username" placeholder="admin" spellcheck="false">
+          <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="admin">
         </div>
       </div>
 
@@ -315,14 +316,15 @@
           <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
           </svg>
-          <input id="password" type="password" autocomplete="current-password" placeholder="••••••••">
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••">
         </div>
       </div>
 
-      <button id="login-btn">
+      <button id="login-btn" type="submit">
         <span id="login-label">Se connecter</span>
-        <div class="spin" id="login-spinner"></div>
+        <span class="spin" id="login-spinner"></span>
       </button>
+      </form>
 
       <!-- Pied -->
       <div class="login-footer">
@@ -336,6 +338,13 @@
 
   <script>
     const API = window.API_URL;
+
+    // Renvoyé ici par l'administration quand la session a expiré
+    if (new URLSearchParams(location.search).get('expire') === '1') {
+      const errEl = document.getElementById('error-msg');
+      errEl.textContent = 'Votre session a expiré. Reconnectez-vous.';
+      errEl.style.display = 'block';
+    }
 
     async function login() {
       const username = document.getElementById('username').value.trim();
@@ -384,9 +393,11 @@
       }
     }
 
-    document.getElementById('login-btn').addEventListener('click', login);
-    document.getElementById('password').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
-    document.getElementById('username').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('password').focus(); });
+    // Bouton, touche Entrée ou « OK » du clavier du téléphone : un seul chemin, l'envoi du formulaire
+    document.getElementById('login-form').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!document.getElementById('login-btn').disabled) login();
+    });
   </script>
 </body>
 </html>

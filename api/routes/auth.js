@@ -41,19 +41,34 @@ function registerFailure(keys) {
   if (failures.size > 5000) failures.delete(failures.keys().next().value);
 }
 
-// Tokens en mémoire : Map<token, { adminId, expiresAt }>
-const tokens = new Map();
+// Sessions en base (empreinte du jeton seulement) : une reconnexion n'est plus exigée
+// à chaque redémarrage du serveur. Durée : 12 h.
+const SESSION_MS = 12 * 60 * 60 * 1000;
+const hashToken = t => crypto.createHash('sha256').update(t).digest('hex');
 
-// Nettoyage automatique des tokens expirés toutes les heures
+function createSession(adminId) {
+  const token = crypto.randomBytes(32).toString('hex');
+  db.prepare('INSERT INTO admin_sessions (token_hash, admin_id, expires_at) VALUES (?, ?, ?)')
+    .run(hashToken(token), adminId, Date.now() + SESSION_MS);
+  return token;
+}
+function isValidSession(token) {
+  if (typeof token !== 'string' || !/^[0-9a-f]{64}$/.test(token)) return false;
+  const s = db.prepare('SELECT expires_at FROM admin_sessions WHERE token_hash = ?').get(hashToken(token));
+  return Boolean(s && s.expires_at > Date.now());
+}
+function deleteSession(token) {
+  db.prepare('DELETE FROM admin_sessions WHERE token_hash = ?').run(hashToken(String(token)));
+}
+
+// Nettoyage toutes les heures : verrous anciens et sessions expirées
 setInterval(() => {
   const now = Date.now();
   for (const [k, f] of failures) {
     if (f.lockedUntil < now - MAX_LOCK_MS) failures.delete(k);
   }
-  for (const [t, v] of tokens) {
-    if (v.expiresAt < now) tokens.delete(t);
-  }
-}, 60 * 60 * 1000);
+  db.prepare('DELETE FROM admin_sessions WHERE expires_at < ?').run(now);
+}, 60 * 60 * 1000).unref();
 
 // POST /api/auth/login
 router.post('/login', rateLimit({ windowMs: 60 * 1000, max: 20, message: 'Trop de tentatives, réessayez dans une minute.' }), (req, res) => {
@@ -65,7 +80,7 @@ router.post('/login', rateLimit({ windowMs: 60 * 1000, max: 20, message: 'Trop d
     return res.status(400).json({ error: 'Identifiants invalides' });
   }
 
-  const user = username.toLowerCase();
+  const user = username.trim().toLowerCase();
   const keys = [`ip:${req.ip}`, `ipuser:${req.ip}|${user}`, `user:${user}`];
   const wait = lockRemaining(keys);
   if (wait > 0) {
@@ -73,7 +88,8 @@ router.post('/login', rateLimit({ windowMs: 60 * 1000, max: 20, message: 'Trop d
     return res.status(429).json({ error: `Trop d'échecs. Réessayez dans ${Math.ceil(wait / 60000)} min.` });
   }
 
-  const admin = db.prepare('SELECT * FROM admins WHERE username = ?').get(username);
+  // Identifiant insensible à la casse et aux espaces : un téléphone met souvent une majuscule en tête
+  const admin = db.prepare('SELECT * FROM admins WHERE username = ? COLLATE NOCASE').get(username.trim());
   // Vérification faite même si le compte n'existe pas (temps de réponse comparable)
   const ok = admin
     ? verifyPassword(password, admin.password_hash)
@@ -89,8 +105,7 @@ router.post('/login', rateLimit({ windowMs: 60 * 1000, max: 20, message: 'Trop d
     db.prepare('UPDATE admins SET password_hash = ? WHERE id = ?').run(hashPassword(password), admin.id);
   }
 
-  const token = crypto.randomBytes(32).toString('hex');
-  tokens.set(token, { adminId: admin.id, expiresAt: Date.now() + 8 * 60 * 60 * 1000 });
+  const token = createSession(admin.id);
 
   res.json({ ok: true, token });
 });
@@ -98,7 +113,7 @@ router.post('/login', rateLimit({ windowMs: 60 * 1000, max: 20, message: 'Trop d
 // POST /api/auth/logout
 router.post('/logout', (req, res) => {
   const token = extractToken(req);
-  if (token) tokens.delete(token);
+  if (token) deleteSession(token);
   res.json({ ok: true });
 });
 
@@ -109,5 +124,6 @@ function extractToken(req) {
 }
 
 module.exports = router;
-module.exports.tokens = tokens;
+module.exports.isValidSession = isValidSession;
+module.exports.createSession = createSession;
 module.exports.extractToken = extractToken;

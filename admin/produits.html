@@ -2127,7 +2127,7 @@ function ah(extra) {
 
 async function apiFetch(url, opts = {}) {
   const res = await fetch(API + url, { ...opts, headers: ah(opts.headers || {}) });
-  if (res.status === 401) { sessionStorage.removeItem('admin_token'); window.location.href = 'login.html'; }
+  if (res.status === 401) { sessionStorage.removeItem('admin_token'); window.location.href = 'login.html?expire=1'; }
   return res;
 }
 

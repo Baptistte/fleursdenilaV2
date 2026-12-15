@@ -69,6 +69,14 @@ db.exec(`
     password_hash TEXT NOT NULL
   );
 
+  -- Sessions admin : gardées en base pour survivre aux redémarrages du serveur (chaque
+  -- déploiement Railway). Seule l'empreinte SHA-256 du jeton est stockée.
+  CREATE TABLE IF NOT EXISTS admin_sessions (
+    token_hash TEXT PRIMARY KEY,
+    admin_id INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT
