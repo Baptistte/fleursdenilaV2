@@ -199,14 +199,22 @@ try {
   console.error('Erreur lors de la migration de quote_requests (catégorie « autre ») :', e.message);
 }
 
-// Compte admin initial : créé depuis les variables d'env si la table est vide
-// (nécessaire au premier démarrage sur une base neuve, ex. volume Railway).
+// Compte admin : les variables Railway ADMIN_USER et ADMIN_PASSWORD font foi à chaque démarrage.
+// Changer l'une ou l'autre sur Railway (puis redéployer) change l'identifiant ou le mot de passe,
+// et déconnecte les sessions ouvertes. Le mot de passe n'est jamais stocké en clair en base.
 if (process.env.ADMIN_USER && process.env.ADMIN_PASSWORD) {
-  const n = db.prepare('SELECT COUNT(*) AS n FROM admins').get().n;
-  if (n === 0) {
-    const hash = require('../services/passwords').hashPassword(process.env.ADMIN_PASSWORD);
-    db.prepare('INSERT INTO admins (username, password_hash) VALUES (?, ?)').run(process.env.ADMIN_USER, hash);
-    console.log(`Compte admin « ${process.env.ADMIN_USER} » créé (bootstrap).`);
+  const { hashPassword, verifyPassword } = require('../services/passwords');
+  const username = process.env.ADMIN_USER.trim();
+  const admins = db.prepare('SELECT * FROM admins').all();
+  const current = admins.find(a => a.username.toLowerCase() === username.toLowerCase())
+    || (admins.length === 1 ? admins[0] : null);   // un seul compte : l'identifiant a été renommé
+  if (!current) {
+    db.prepare('INSERT INTO admins (username, password_hash) VALUES (?, ?)').run(username, hashPassword(process.env.ADMIN_PASSWORD));
+    console.log(`Compte admin « ${username} » créé.`);
+  } else if (current.username !== username || !verifyPassword(process.env.ADMIN_PASSWORD, current.password_hash)) {
+    db.prepare('UPDATE admins SET username = ?, password_hash = ? WHERE id = ?').run(username, hashPassword(process.env.ADMIN_PASSWORD), current.id);
+    db.prepare('DELETE FROM admin_sessions WHERE admin_id = ?').run(current.id);
+    console.log(`Compte admin « ${username} » mis à jour depuis les variables d'environnement.`);
   }
 }
 
