@@ -484,6 +484,58 @@
       background: #fafbfc;
     }
 
+    /* ──────────────────── PANNEAU DÉTAIL COMMANDE (même habillage que #modal) ──────────────────── */
+    #order-modal { position: fixed; inset: 0; z-index: 100; display: none; }
+    #order-modal.open { display: block; }
+    #order-modal-bg { position: absolute; inset: 0; background: rgba(13,33,55,.45); backdrop-filter: blur(3px); }
+    #order-modal-panel {
+      position: absolute; top: 0; right: 0; bottom: 0;
+      width: 520px; max-width: 100vw;
+      background: white; display: flex; flex-direction: column;
+      box-shadow: -12px 0 48px rgba(0,0,0,.15);
+      transform: translateX(100%);
+      transition: transform .28s cubic-bezier(.4,0,.2,1);
+    }
+    #order-modal.open #order-modal-panel { transform: translateX(0); }
+    #order-modal-head { padding: 18px 22px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 10px; }
+    #order-modal-head h2 { flex: 1; font-size: 16px; font-weight: 700; color: var(--text); }
+    #order-modal-body { flex: 1; overflow-y: auto; padding: 18px 22px 26px; }
+    #order-modal-foot { padding: 14px 22px; border-top: 1px solid #f1f5f9; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #fafbfc; }
+    #order-modal-foot:empty { display: none; }
+    .od-section { padding: 14px 0; border-bottom: 1px solid #f1f5f9; }
+    .od-section:last-child { border-bottom: none; }
+    .od-title { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .od-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding: 3px 0; color: var(--text); }
+    .od-row > span:first-child { color: #64748b; }
+    .od-note { margin-top: 6px; padding: 8px 10px; background: #fef3c7; border-radius: 8px; font-size: 13px; color: #78350f; white-space: pre-line; overflow-wrap: anywhere; }
+    .od-item { padding: 8px 0; border-bottom: 1px dashed #f1f5f9; font-size: 13px; }
+    .od-item:last-child { border-bottom: none; }
+    .od-link { color: var(--navy2); font-weight: 600; text-decoration: none; }
+    .od-link:hover { text-decoration: underline; }
+    .od-meta { font-size: 11px; color: #94a3b8; overflow-wrap: anywhere; }
+
+    /* Bouton « S'y rendre » : menu Google Maps / Waze (details/summary, sans script) */
+    .goto { position: relative; display: inline-block; }
+    .goto > summary {
+      list-style: none; cursor: pointer; user-select: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 6px;
+      border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; white-space: nowrap;
+    }
+    .goto > summary::-webkit-details-marker { display: none; }
+    .goto[open] > summary { background: #dbeafe; }
+    .goto-menu {
+      position: absolute; right: 0; top: calc(100% + 4px); z-index: 20;
+      background: white; border: 1px solid #e2e8f0; border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.12); padding: 4px; min-width: 150px;
+    }
+    .goto-menu a { display: block; padding: 9px 12px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--text); text-decoration: none; white-space: nowrap; }
+    .goto-menu a:hover { background: #f1f5f9; }
+    .goto.big > summary { font-size: 13px; padding: 8px 14px; }
+    .goto.big .goto-menu { left: 0; right: auto; }
+    tr.clickable, .clickable { cursor: pointer; }
+    tr.clickable:hover td { background: #f8fafc; }
+
     /* ──────────────────── FORM FIELDS ──────────────────── */
     .field-label {
       display: block; font-size: 11px; font-weight: 600;
@@ -1917,6 +1969,21 @@
 </div>
 
 <!-- ═══════════════════ MODAL PRODUIT ═══════════════════ -->
+<!-- Panneau « Voir le détail » d'une commande -->
+<div id="order-modal" role="dialog" aria-modal="true" aria-labelledby="order-modal-title">
+  <div id="order-modal-bg"></div>
+  <div id="order-modal-panel">
+    <div id="order-modal-head">
+      <h2 id="order-modal-title">Commande</h2>
+      <button id="order-modal-close" class="btn btn-ghost btn-sm" style="padding:6px" aria-label="Fermer">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="order-modal-body"></div>
+    <div id="order-modal-foot"></div>
+  </div>
+</div>
+
 <div id="modal">
   <div id="modal-bg"></div>
   <div id="modal-panel">
@@ -2253,7 +2320,8 @@ function renderTournee(date, orders) {
               ? `<span class="badge" style="background:#dbeafe;color:#1e40af">Livraison</span>`
               : `<span class="badge" style="background:#fef3c7;color:#b45309">Retrait boutique</span>`}
           </div>
-          ${addr ? `<div class="to-line to-muted" style="margin-top:4px">${esc(addr.street)}${addr.extra ? ', ' + esc(addr.extra) : ''}<br>${esc(addr.zip)} ${esc(addr.city)}${addr.zoneLabel ? ` <span class="badge badge-gray">${esc(addr.zoneLabel)}</span>` : ''}</div>` : ''}
+          ${addr ? `<div class="to-line to-muted" style="margin-top:4px">${esc(addr.street)}${addr.extra ? ', ' + esc(addr.extra) : ''}<br>${esc(addr.zip)} ${esc(addr.city)}${addr.zoneLabel ? ` <span class="badge badge-gray">${esc(addr.zoneLabel)}</span>` : ''}</div>
+          <div class="to-line no-print" style="margin-top:6px">${gotoMenu(addr)}</div>` : ''}
           ${o.invoice_requested && o.invoice_info ? `<div class="to-line" style="margin-top:6px;padding:6px 8px;background:#fef3c7;border-radius:6px;font-size:12px;white-space:pre-line">🧾 ${esc(o.invoice_info)}</div>` : ''}
           ${o.customer_note ? `<div class="to-line" style="margin-top:6px;padding:6px 8px;background:#fef3c7;border-radius:6px;font-size:12px">💬 ${esc(o.customer_note)}</div>` : ''}
         </div>
@@ -2908,11 +2976,14 @@ function renderDayOrders(orders, date) {
     const rows = list.map(o => {
       const slotTime = o.start_time ? `${o.start_time}–${o.end_time}` : '-';
       const statusColor = o.status === 'paid' ? '#059669' : o.status === 'pending' ? '#d97706' : '#94a3b8';
-      return `<div style="display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid #f8fafc">
+      const addr = parseAddress(o.customer_address);
+      return `<div class="clickable" onclick="rowOpenOrder(event, ${o.id})" title="Voir le détail" style="display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid #f8fafc">
         <div style="flex:1;min-width:0">
           <div style="font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px">${esc(o.customer_name)}</div>
           <div style="font-size:11px;color:var(--muted)">${slotTime} · ${(o.total || 0).toFixed(2).replace('.', ',')} €</div>
+          ${addr ? `<div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(addr.street)}, ${esc(addr.city)}</div>` : ''}
         </div>
+        ${o.delivery_type === 'delivery' ? gotoMenu(addr) : ''}
         <div style="font-size:10px;font-weight:600;color:${statusColor};background:${statusColor}18;padding:2px 8px;border-radius:20px;white-space:nowrap">
           ${o.status === 'paid' ? 'Payé' : o.status === 'pending' ? 'En attente' : o.status}
         </div>
@@ -2995,7 +3066,7 @@ function renderRecentOrders(orders) {
     return;
   }
   tbody.innerHTML = orders.map(o => `
-    <tr>
+    <tr class="clickable" onclick="openOrderDetail(${o.id})" title="Voir le détail">
       <td style="color:#94a3b8;font-size:11px;font-weight:600">#${o.id}</td>
       <td>
         <div style="font-weight:500;color:var(--text)">${esc(o.customer_name)}</div>
@@ -3460,6 +3531,171 @@ document.getElementById('btn-save-home').addEventListener('click', async () => {
   } catch { showToast('Erreur enregistrement', true); }
 });
 
+// ═══════════════════════ DÉTAIL D'UNE COMMANDE ═══════════════════════
+const eur = n => `${Number(n || 0).toFixed(2).replace('.', ',')} €`;
+
+function parseAddress(raw) {
+  if (!raw) return null;
+  if (typeof raw === 'object') return raw;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
+// Liens d'itinéraire : ouvrent directement l'application Google Maps ou Waze sur téléphone
+function navLinks(addr) {
+  const q = encodeURIComponent(`${addr.street}, ${addr.zip} ${addr.city}, France`);
+  return {
+    maps: `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving`,
+    waze: `https://waze.com/ul?q=${q}&navigate=yes`,
+  };
+}
+function gotoMenu(addr, big = false) {
+  if (!addr?.street) return '';
+  const l = navLinks(addr);
+  return `<details class="goto${big ? ' big' : ''}" onclick="event.stopPropagation()">
+    <summary>
+      <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      S'y rendre
+    </summary>
+    <div class="goto-menu">
+      <a href="${l.maps}" target="_blank" rel="noopener">Google Maps</a>
+      <a href="${l.waze}" target="_blank" rel="noopener">Waze</a>
+    </div>
+  </details>`;
+}
+// Un seul menu « S'y rendre » ouvert à la fois ; un clic ailleurs le referme
+document.addEventListener('click', e => {
+  document.querySelectorAll('details.goto[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; });
+});
+
+// Clic sur une ligne : ouvre le détail, sauf sur un bouton, un lien ou le menu « S'y rendre »
+function rowOpenOrder(e, id) {
+  if (e.target.closest('button, a, details, input, select')) return;
+  openOrderDetail(id);
+}
+
+let _detailOrderId = null;
+async function openOrderDetail(id) {
+  _detailOrderId = id;
+  const modal = document.getElementById('order-modal');
+  document.getElementById('order-modal-title').textContent = `Commande #${id}`;
+  document.getElementById('order-modal-body').innerHTML = '<div class="empty-state" style="padding:40px"><p>Chargement…</p></div>';
+  document.getElementById('order-modal-foot').innerHTML = '';
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  try {
+    const res = await apiFetch(`/api/admin/orders/${id}`);
+    if (!res.ok) throw new Error();
+    const o = await res.json();
+    if (_detailOrderId === id) renderOrderDetail(o);
+  } catch {
+    document.getElementById('order-modal-body').innerHTML = '<div class="empty-state" style="padding:40px"><p style="color:#dc2626">Impossible de charger la commande.</p></div>';
+  }
+}
+function closeOrderDetail() {
+  _detailOrderId = null;
+  document.getElementById('order-modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.getElementById('order-modal-close').addEventListener('click', closeOrderDetail);
+document.getElementById('order-modal-bg').addEventListener('click', closeOrderDetail);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('order-modal').classList.contains('open')) closeOrderDetail();
+});
+
+function renderOrderDetail(o) {
+  const items = Array.isArray(o.items) ? o.items : [];
+  const addr = o.address || parseAddress(o.customer_address);
+  const subtotal = items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
+  const deliveryFee = Math.round((Number(o.total) - subtotal) * 100) / 100;
+  const fmtDT = v => v ? utcDate(v).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+  const slotDate = o.date ? new Date(o.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : null;
+  const phone = o.customer_phone || '';
+  const validation = o.status !== 'paid' ? '' : (o.validated ? '<span class="badge badge-green">Validée</span>' : '<span class="badge badge-amber">À valider</span>');
+  const cancelLabel = { retry: 'nouvelle tentative de paiement du client' }[o.cancel_reason] || o.cancel_reason;
+
+  document.getElementById('order-modal-title').innerHTML = `Commande #${o.id} &nbsp;${statusBadge(o.status)} ${validation}`;
+
+  document.getElementById('order-modal-body').innerHTML = `
+    <div class="od-section" style="padding-top:0">
+      <div class="od-title">Client</div>
+      <div style="font-size:15px;font-weight:700;color:var(--text)">${esc(o.customer_name)}</div>
+      ${phone ? `<div class="od-row"><span>Téléphone</span><a class="od-link" href="tel:${esc(phone.replace(/[^\d+]/g, ''))}">${esc(phone)}</a></div>` : ''}
+      ${o.customer_email ? `<div class="od-row"><span>Email</span><a class="od-link" href="mailto:${esc(o.customer_email)}" style="overflow-wrap:anywhere;text-align:right">${esc(o.customer_email)}</a></div>` : ''}
+    </div>
+
+    <div class="od-section">
+      <div class="od-title">${o.delivery_type === 'delivery' ? 'Livraison' : 'Retrait en boutique'}</div>
+      ${slotDate ? `<div class="od-row"><span>Date</span><strong style="text-transform:capitalize">${slotDate}</strong></div>` : '<div class="od-row"><span>Date</span><span>-</span></div>'}
+      ${o.start_time ? `<div class="od-row"><span>Créneau</span><strong>${esc(o.start_time)} – ${esc(o.end_time)}</strong></div>` : ''}
+      ${addr ? `
+        <div style="margin-top:8px;font-size:13px;line-height:1.5;color:var(--text)">
+          ${esc(addr.street)}${addr.extra ? `<br><span style="color:#64748b">${esc(addr.extra)}</span>` : ''}<br>${esc(addr.zip)} ${esc(addr.city)}
+          ${addr.zoneLabel ? `<span class="badge badge-gray" style="margin-left:6px">${esc(addr.zoneLabel)}</span>` : ''}
+        </div>
+        <div style="margin-top:10px">${gotoMenu(addr, true)}</div>` : ''}
+    </div>
+
+    <div class="od-section">
+      <div class="od-title">Articles</div>
+      ${items.map(i => `
+        <div class="od-item">
+          <div style="display:flex;justify-content:space-between;gap:12px">
+            <strong>${esc(i.name)} ×${i.qty}</strong>
+            <span class="tabular">${eur((Number(i.price) || 0) * (Number(i.qty) || 0))}</span>
+          </div>
+          ${optionsText(i) ? `<div class="od-meta" style="font-size:12px;color:#64748b">${esc(optionsText(i))}</div>` : ''}
+          ${i.message ? `<div class="od-note">✉ Message à joindre au bouquet :<br>« ${esc(i.message)} »</div>` : ''}
+        </div>`).join('') || '<div class="od-meta">Aucun article</div>'}
+      <div style="margin-top:8px">
+        <div class="od-row"><span>Sous-total</span><span class="tabular">${eur(subtotal)}</span></div>
+        ${o.delivery_type === 'delivery' ? `<div class="od-row"><span>Livraison</span><span class="tabular">${deliveryFee > 0 ? eur(deliveryFee) : 'Offerte'}</span></div>` : ''}
+        <div class="od-row" style="font-weight:700;font-size:14px"><span style="color:var(--text)">Total</span><span class="tabular">${eur(o.total)}</span></div>
+      </div>
+    </div>
+
+    ${o.customer_note ? `
+    <div class="od-section">
+      <div class="od-title">Commentaire pour le fleuriste</div>
+      <div class="od-note">💬 ${esc(o.customer_note)}</div>
+    </div>` : ''}
+
+    ${o.invoice_requested ? `
+    <div class="od-section">
+      <div class="od-title">Facture</div>
+      <div class="od-row"><span>Demandée par le client</span><strong>Oui</strong></div>
+      ${o.invoice_number ? `<div class="od-row"><span>Facture émise</span><strong>${esc(o.invoice_number)}</strong></div>` : '<div class="od-row"><span>Facture émise</span><span>Pas encore</span></div>'}
+      ${o.invoice_info ? `<div class="od-note">🧾 ${esc(o.invoice_info)}</div>` : ''}
+    </div>` : (o.invoice_number ? `
+    <div class="od-section">
+      <div class="od-title">Facture</div>
+      <div class="od-row"><span>Facture émise</span><strong>${esc(o.invoice_number)}</strong></div>
+    </div>` : '')}
+
+    <div class="od-section">
+      <div class="od-title">Suivi</div>
+      <div class="od-row"><span>Commande passée le</span><span>${fmtDT(o.created_at)}</span></div>
+      ${o.cgv_accepted_at ? `<div class="od-row"><span>CGV acceptées le</span><span>${fmtDT(o.cgv_accepted_at)}</span></div>` : ''}
+      ${o.status === 'cancelled' && cancelLabel ? `<div class="od-row"><span>Motif d'annulation</span><span>${esc(cancelLabel)}</span></div>` : ''}
+      ${o.sumup_checkout_id ? `<div class="od-row"><span>Référence paiement</span><span class="od-meta" style="text-align:right">${esc(o.sumup_checkout_id)}</span></div>` : ''}
+    </div>`;
+
+  const btn = (label, onclick, style) => `<button class="btn btn-sm" onclick="${onclick}" style="${style}">${label}</button>`;
+  const actions = [];
+  if (o.status === 'paid' && !o.validated) {
+    actions.push(btn('✓ Valider', `detailAction(validateOrder, ${o.id}, 'accept')`, 'background:#d1fae5;color:#065f46;border:1px solid #a7f3d0'));
+    actions.push(btn('✕ Refuser et rembourser', `detailAction(validateOrder, ${o.id}, 'refuse')`, 'background:#fee2e2;color:#dc2626;border:1px solid #fecaca'));
+  }
+  if (o.status !== 'cancelled') actions.push(btn('Annuler', `detailAction(changeOrderStatus, ${o.id}, 'cancelled')`, 'background:white;color:#dc2626;border:1px solid #fecaca;margin-left:auto'));
+  else actions.push(btn('Restaurer', `detailAction(changeOrderStatus, ${o.id}, 'paid')`, 'background:white;color:#065f46;border:1px solid #a7f3d0;margin-left:auto'));
+  document.getElementById('order-modal-foot').innerHTML = actions.join('');
+}
+
+// Action depuis le panneau : même confirmation que dans la liste, puis panneau rafraîchi
+async function detailAction(fn, id, arg) {
+  await fn(id, arg);
+  if (_detailOrderId === id) openOrderDetail(id);
+}
+
 // ═══════════════════════ COMMANDES ═══════════════════════
 let currentOrderFilter = '';
 
@@ -3495,7 +3731,7 @@ async function loadOrders() {
       const modeLabel = o.delivery_type === 'delivery' ? 'Livraison' : 'Retrait';
       const dateStr = o.created_at ? utcDate(o.created_at).toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' }) : '-';
       const creneau = o.date ? `${o.date}${o.start_time ? ' · '+o.start_time : ''}` : '-';
-      return `<tr>
+      return `<tr class="clickable" onclick="rowOpenOrder(event, ${o.id})">
         <td style="font-size:11px;color:#94a3b8;font-weight:700">#${o.id}${o.invoice_requested ? ` <span title="Facture demandée${o.invoice_info ? ' : ' + esc(o.invoice_info) : ''}" style="cursor:help">🧾</span>` : ''}</td>
         <td>
           <div style="font-weight:600">${esc(o.customer_name)}</div>
@@ -3509,6 +3745,7 @@ async function loadOrders() {
         <td style="white-space:nowrap">${validationCell(o)}</td>
         <td style="font-size:12px;color:#94a3b8;white-space:nowrap">${dateStr}</td>
         <td style="white-space:nowrap">
+          <button onclick="openOrderDetail(${o.id})" style="font-size:11px;padding:3px 10px;border-radius:6px;border:1px solid #cbd5e1;background:white;color:var(--navy2);cursor:pointer;font-weight:600">Voir le détail</button>
           ${o.status !== 'cancelled'
             ? `<button onclick="changeOrderStatus(${o.id},'cancelled')" style="font-size:11px;padding:3px 10px;border-radius:6px;border:1px solid #fecaca;background:#fee2e2;color:#dc2626;cursor:pointer;font-weight:600">Annuler</button>`
             : `<button onclick="changeOrderStatus(${o.id},'paid')" style="font-size:11px;padding:3px 10px;border-radius:6px;border:1px solid #a7f3d0;background:#d1fae5;color:#065f46;cursor:pointer;font-weight:600">Restaurer</button>`

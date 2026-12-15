@@ -126,8 +126,20 @@ router.get('/orders', (req, res) => {
     ${where} ${order} LIMIT ?`;
   params.push(parseInt(limit));
   const rows = db.prepare(query).all(...params);
-  rows.forEach(o => { try { o.items = JSON.parse(o.items); } catch { o.items = []; } });
+  rows.forEach(o => { try { o.items = JSON.parse(o.items); } catch { o.items = []; } delete o.access_token; });
   res.json(rows);
+});
+
+// GET /api/admin/orders/:id — détail complet d'une commande (panneau « Voir le détail »)
+router.get('/orders/:id', (req, res) => {
+  const o = db.prepare(`SELECT o.*, s.date, s.start_time, s.end_time, i.number AS invoice_number
+    FROM orders o LEFT JOIN slots s ON o.slot_id = s.id LEFT JOIN invoices i ON i.id = o.invoice_id
+    WHERE o.id = ?`).get(parseInt(req.params.id));
+  if (!o) return res.status(404).json({ error: 'Commande introuvable.' });
+  try { o.items = JSON.parse(o.items); } catch { o.items = []; }
+  try { o.address = o.customer_address ? JSON.parse(o.customer_address) : null; } catch { o.address = null; }
+  delete o.access_token;   // jeton du client : inutile à l'admin
+  res.json(o);
 });
 
 // POST /api/admin/invoices — numéro de facture pour une sélection de commandes payées.
