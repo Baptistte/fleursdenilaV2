@@ -49,6 +49,17 @@ async function snapshot() {
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
   const tmp = path.join(BACKUP_DIR, `telechargement-${Date.now()}.sqlite.tmp`);
   await db.backup(tmp);
+  // Fichier destiné à sortir du serveur : sans empreinte de mot de passe ni session admin
+  // (le compte admin est recréé depuis les variables Railway au démarrage en cas de restauration)
+  const Database = require('better-sqlite3');
+  const copy = new Database(tmp);
+  try {
+    copy.exec("UPDATE admins SET password_hash = ''; DELETE FROM admin_sessions;");
+    copy.pragma('journal_mode = DELETE');
+    copy.exec('VACUUM');   // efface aussi les anciennes valeurs des pages libérées
+  } finally {
+    copy.close();
+  }
   return tmp;
 }
 
