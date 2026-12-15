@@ -38,6 +38,14 @@ router.post('/', async (req, res) => {
   if (!/^(\+33\s?|0)[1-9]([\s.\-]?\d{2}){4}$/.test(customer_phone)) {
     return res.status(400).json({ error: 'Numéro de téléphone invalide.' });
   }
+  // Destinataire (livraison seulement) : vide quand l'acheteur se fait livrer lui-même
+  const recipientName = delivery_type === 'delivery' && typeof req.body.recipient_name === 'string'
+    ? req.body.recipient_name.trim().slice(0, 100) : '';
+  const recipientPhone = recipientName && typeof req.body.recipient_phone === 'string'
+    ? req.body.recipient_phone.trim() : '';
+  if (recipientPhone && (recipientPhone.length > 30 || !/^(\+33\s?|0)[1-9]([\s.\-]?\d{2}){4}$/.test(recipientPhone))) {
+    return res.status(400).json({ error: 'Numéro de téléphone du destinataire invalide.' });
+  }
   if (customer_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer_email)) {
     return res.status(400).json({ error: 'Adresse email invalide.' });
   }
@@ -172,8 +180,8 @@ router.post('/', async (req, res) => {
         INSERT INTO orders
           (sumup_checkout_id, customer_name, customer_email, customer_phone,
            customer_address, slot_id, items, total, delivery_type, status, customer_note,
-           invoice_requested, invoice_info, cgv_accepted_at, access_token)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'paid', ?, ?, ?, ?, ?)
+           invoice_requested, invoice_info, cgv_accepted_at, access_token, recipient_name, recipient_phone)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'paid', ?, ?, ?, ?, ?, ?, ?)
       `).run(
         checkoutRef,
         customer_name,
@@ -188,7 +196,9 @@ router.post('/', async (req, res) => {
         invoiceRequested,
         invoiceInfo,
         nowIso,
-        accessToken
+        accessToken,
+        recipientName,
+        recipientPhone
       );
       // La commande occupe la place : le hold est consommé. Décrément des stocks (pas de webhook en simulation)
       db.prepare('DELETE FROM slot_holds WHERE token = ?').run(slot_token);
@@ -232,8 +242,8 @@ router.post('/', async (req, res) => {
       INSERT INTO orders
         (sumup_checkout_id, customer_name, customer_email, customer_phone,
          customer_address, slot_id, items, total, delivery_type, status, customer_note,
-         invoice_requested, invoice_info, cgv_accepted_at, access_token)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)
+         invoice_requested, invoice_info, cgv_accepted_at, access_token, recipient_name, recipient_phone)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)
     `).run(
       checkout.id,
       customer_name,
@@ -248,7 +258,9 @@ router.post('/', async (req, res) => {
       invoiceRequested,
       invoiceInfo,
       nowIso,
-      accessToken
+      accessToken,
+      recipientName,
+      recipientPhone
     );
 
     // La commande pending occupe la place pendant 30 min (cf. slotAvailability) : hold consommé

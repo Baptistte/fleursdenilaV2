@@ -165,6 +165,9 @@ try { db.exec("ALTER TABLE orders ADD COLUMN customer_note TEXT DEFAULT ''"); } 
 // de facturation facultatifs, à reprendre sur la facture)
 try { db.exec('ALTER TABLE orders ADD COLUMN invoice_requested INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà appliquée */ }
 try { db.exec("ALTER TABLE orders ADD COLUMN invoice_info TEXT DEFAULT ''"); } catch { /* déjà appliquée */ }
+// Destinataire de la livraison, quand ce n'est pas l'acheteur (bouquet offert)
+try { db.exec("ALTER TABLE orders ADD COLUMN recipient_name TEXT DEFAULT ''"); } catch { /* déjà appliquée */ }
+try { db.exec("ALTER TABLE orders ADD COLUMN recipient_phone TEXT DEFAULT ''"); } catch { /* déjà appliquée */ }
 // Horodatage d'acceptation des CGV (preuve de l'acceptation à la commande)
 try { db.exec('ALTER TABLE orders ADD COLUMN cgv_accepted_at TEXT'); } catch { /* déjà appliquée */ }
 // Catégories de produits (colonne ajoutée après coup sur une base déjà en place)

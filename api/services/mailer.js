@@ -99,6 +99,8 @@ function orderRecap(d) {
     <strong style="color:${BRAND.navy};">${modeLabel}</strong><br>
     ${d.slot_date ? `${frDate(d.slot_date)}${d.start_time ? `, entre ${d.start_time} et ${d.end_time}` : ''}<br>` : ''}
     ${where}
+    ${d.delivery_type === 'delivery' && d.recipient_name
+      ? `<br>À l'attention de <strong>${esc(d.recipient_name)}</strong>${d.recipient_phone ? ` · ${esc(d.recipient_phone)}` : ''}` : ''}
   </div>`;
 }
 
@@ -245,6 +247,10 @@ const TEMPLATES = {
         H(`Nouvelle commande n°${d.id}`) +
         P(`<strong>${esc(d.customer_name)}</strong> · <a href="tel:${esc(d.customer_phone)}" style="color:${BRAND.navy2};">${esc(d.customer_phone)}</a>` +
           (d.customer_email ? ` · ${esc(d.customer_email)}` : '')) +
+        (d.delivery_type === 'delivery' && d.recipient_name
+          ? P(`🎁 Destinataire : <strong>${esc(d.recipient_name)}</strong>` +
+              (d.recipient_phone ? ` · <a href="tel:${esc(d.recipient_phone)}" style="color:${BRAND.navy2};">${esc(d.recipient_phone)}</a>` : ''))
+          : '') +
         orderRecap(d) +
         (d.customer_note
           ? `<div style="margin:16px 0;padding:14px 16px;background:${BRAND.cream};border:1px solid #e8edf3;font-size:13px;line-height:1.7;color:#3d4f66;">` +
@@ -360,6 +366,7 @@ function sampleData(template) {
   const base = {
     id: 42, firstName: 'Marie', customer_name: 'Marie Dupont',
     customer_phone: '06 12 34 56 78', customer_email: 'marie@exemple.fr',
+    recipient_name: 'Jeanne Martin', recipient_phone: '06 98 76 54 32',
     total: 61, delivery_type: 'delivery', invoice_requested: 1, invoice_info: 'SARL Les Jardins du Sud\n12 rue de la République, 30000 Nîmes',
     slot_date: '2026-08-14', start_time: '09:00', end_time: '10:00',
     address: { street: '12 rue de la République', extra: 'Bât. B', zip: '30000', city: 'Nîmes' },

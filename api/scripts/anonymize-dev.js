@@ -22,7 +22,7 @@ const db = new Database(process.env.DB_PATH || path.join(__dirname, '..', 'db', 
 const anonymize = db.transaction(() => {
   const orders = db.prepare('SELECT id, customer_address FROM orders').all();
   const upd = db.prepare(`UPDATE orders SET customer_name = ?, customer_email = '', customer_phone = '0600000000',
-    customer_address = ?, customer_note = '', invoice_info = '' WHERE id = ?`);
+    customer_address = ?, customer_note = '', invoice_info = '', recipient_name = '', recipient_phone = '' WHERE id = ?`);
   for (const o of orders) {
     let address = null;
     if (o.customer_address) {
