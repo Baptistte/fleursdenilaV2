@@ -2994,17 +2994,20 @@ function renderDayOrders(orders, date) {
       const slotTime = o.start_time ? `${o.start_time}–${o.end_time}` : '-';
       const statusColor = o.status === 'paid' ? '#059669' : o.status === 'pending' ? '#d97706' : '#94a3b8';
       const addr = parseAddress(o.customer_address);
-      return `<div class="clickable" onclick="rowOpenOrder(event, ${o.id})" title="Voir le détail" style="display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid #f8fafc">
-        <div style="flex:1;min-width:0">
+      return `<div class="clickable" onclick="rowOpenOrder(event, ${o.id})" title="Voir le détail" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:9px 16px;border-bottom:1px solid #f8fafc">
+        <div style="flex:1 1 220px;min-width:0">
           <div style="font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px">${esc(o.customer_name)}</div>
           <div style="font-size:11px;color:var(--muted)">${slotTime} · ${(o.total || 0).toFixed(2).replace('.', ',')} €</div>
           ${o.delivery_type === 'delivery' && (o.recipient_name || o.recipient_phone) ? `<div style="font-size:11px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🎁 Pour ${esc(o.recipient_name || o.recipient_phone)}</div>` : ''}
           ${addr ? `<div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(addr.street)}, ${esc(addr.city)}</div>` : ''}
         </div>
-        ${o.delivery_type === 'delivery' ? gotoMenu(addr) : ''}
-        ${detailBtn(o.id)}
-        <div style="font-size:10px;font-weight:600;color:${statusColor};background:${statusColor}18;padding:2px 8px;border-radius:20px;white-space:nowrap">
-          ${o.status === 'paid' ? 'Payé' : o.status === 'pending' ? 'En attente' : o.status}
+        <!-- Actions groupées : passent sous le texte quand la place manque (téléphone) -->
+        <div style="display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:0">
+          ${o.delivery_type === 'delivery' ? gotoMenu(addr) : ''}
+          ${detailBtn(o.id)}
+          <div style="font-size:10px;font-weight:600;color:${statusColor};background:${statusColor}18;padding:2px 8px;border-radius:20px;white-space:nowrap">
+            ${o.status === 'paid' ? 'Payé' : o.status === 'pending' ? 'En attente' : o.status}
+          </div>
         </div>
       </div>`;
     }).join('');
