@@ -135,7 +135,7 @@ const TEMPLATES = {
         H(`Bonne nouvelle ${esc(d.firstName)} !`) +
         P(`Votre commande <strong>n°${d.id}</strong> est confirmée. ` +
           (d.delivery_type === 'delivery'
-            ? `Vos fleurs seront livrées <strong>${frDate(d.slot_date).toLowerCase()}, entre ${d.start_time} et ${d.end_time}</strong>.`
+            ? `Vos fleurs seront livrées${d.recipient_name ? ` à ${esc(d.recipient_name)}` : ''} <strong>${frDate(d.slot_date).toLowerCase()}, entre ${d.start_time} et ${d.end_time}</strong>.`
             : `Votre commande vous attendra en boutique <strong>${frDate(d.slot_date).toLowerCase()}, entre ${d.start_time} et ${d.end_time}</strong>.`)) +
         P(`Un empêchement ? Appelez-nous au <a href="tel:0434390429" style="color:${BRAND.navy2};">${BRAND.phone}</a>.`)
       )

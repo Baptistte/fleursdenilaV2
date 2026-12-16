@@ -142,36 +142,6 @@
               class="w-full border border-gray-200 focus:border-primary outline-none px-4 py-3 text-sm transition-colors bg-white"
               placeholder="marie@exemple.fr">
           </div>
-          <!-- Destinataire (livraison uniquement) : la personne qui reçoit le bouquet -->
-          <div id="recipient-block" class="hidden pt-2">
-            <h2 class="text-xs tracking-widest uppercase text-gray-400 mb-3">Destinataire du bouquet</h2>
-            <label class="flex items-start gap-3 cursor-pointer select-none mb-3">
-              <input id="recipient-self" type="checkbox" class="mt-0.5 h-4 w-4 accent-[#1a365d] flex-shrink-0">
-              <span class="text-sm text-gray-600">Je suis moi-même le destinataire</span>
-            </label>
-            <div id="recipient-fields" class="space-y-4">
-              <div>
-                <label class="block text-xs tracking-widest uppercase text-gray-400 mb-1">Téléphone du destinataire *</label>
-                <input id="recipient-phone" type="tel" autocomplete="off"
-                  class="w-full border border-gray-200 focus:border-primary outline-none px-4 py-3 text-sm transition-colors bg-white"
-                  placeholder="06 98 76 54 32">
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-xs tracking-widest uppercase text-gray-400 mb-1">Prénom <span class="normal-case tracking-normal text-gray-400">(facultatif)</span></label>
-                  <input id="recipient-firstname" type="text" autocomplete="off" maxlength="50"
-                    class="w-full border border-gray-200 focus:border-primary outline-none px-4 py-3 text-sm transition-colors bg-white"
-                    placeholder="Jeanne">
-                </div>
-                <div>
-                  <label class="block text-xs tracking-widest uppercase text-gray-400 mb-1">Nom <span class="normal-case tracking-normal text-gray-400">(facultatif)</span></label>
-                  <input id="recipient-lastname" type="text" autocomplete="off" maxlength="50"
-                    class="w-full border border-gray-200 focus:border-primary outline-none px-4 py-3 text-sm transition-colors bg-white"
-                    placeholder="Martin">
-                </div>
-              </div>
-            </div>
-          </div>
           <!-- Option « demander une facture » -->
           <div class="border border-gray-100 bg-white px-4 py-3">
             <label class="flex items-start gap-3 cursor-pointer select-none">
@@ -206,6 +176,29 @@
 
           <!-- Sous-colonne 2 — récapitulatif créneau + messages -->
           <div class="mt-8 md:mt-0 md:border-l md:border-primary/10 md:pl-10 lg:pl-14">
+
+        <!-- Destinataire (livraison uniquement) : la personne qui reçoit le bouquet -->
+        <div id="recipient-block" class="hidden border border-gray-100 bg-white p-5 mb-6">
+          <h3 class="text-xs tracking-widest uppercase text-gray-400 mb-3">Destinataire du bouquet</h3>
+          <label class="flex items-start gap-3 cursor-pointer select-none">
+            <input id="recipient-self" type="checkbox" class="mt-0.5 h-4 w-4 accent-[#1a365d] flex-shrink-0">
+            <span class="text-sm text-gray-600">Je suis moi-même le destinataire</span>
+          </label>
+          <div id="recipient-fields" class="space-y-3 mt-4">
+            <div>
+              <label for="recipient-phone" class="block text-xs tracking-widest uppercase text-gray-400 mb-1">Téléphone *</label>
+              <input id="recipient-phone" type="tel" autocomplete="off"
+                class="w-full border border-gray-200 focus:border-primary outline-none px-4 py-3 text-sm transition-colors bg-white"
+                placeholder="06 98 76 54 32">
+            </div>
+            <div>
+              <label for="recipient-name" class="block text-xs tracking-widest uppercase text-gray-400 mb-1">Prénom et nom <span class="normal-case tracking-normal">(facultatif)</span></label>
+              <input id="recipient-name" type="text" autocomplete="off" maxlength="100"
+                class="w-full border border-gray-200 focus:border-primary outline-none px-4 py-3 text-sm transition-colors bg-white"
+                placeholder="Jeanne Martin">
+            </div>
+          </div>
+        </div>
 
         <!-- Récap créneau -->
         <div id="slot-recap" class="border border-gray-100 bg-white p-5">
@@ -496,8 +489,7 @@
       const name = `${firstname} ${lastname}`;
 
       const forSomeoneElse = isDelivery && !document.getElementById('recipient-self').checked;
-      const rFirst = document.getElementById('recipient-firstname').value.trim();
-      const rLast = document.getElementById('recipient-lastname').value.trim();
+      const rName = document.getElementById('recipient-name').value.trim();
       const rPhone = document.getElementById('recipient-phone').value.trim();
       if (forSomeoneElse && !rPhone) {
         errEl.textContent = 'Veuillez renseigner le téléphone du destinataire, ou cocher « Je suis moi-même le destinataire ».';
@@ -525,7 +517,7 @@
             customer_email: email || null,
             customer_phone: phone,
             customer_note: note || null,
-            recipient_name: forSomeoneElse ? (`${rFirst} ${rLast}`.trim() || null) : null,
+            recipient_name: forSomeoneElse ? (rName || null) : null,
             recipient_phone: forSomeoneElse ? rPhone : null,
             cgv_accepted: true,
             invoice_requested: invoiceRequested,
@@ -569,6 +561,8 @@
         if (data.orderId) localStorage.setItem('order_number', String(data.orderId));
         if (data.orderToken) localStorage.setItem('order_token', data.orderToken);
         localStorage.setItem('order_invoice_sent', invoiceRequested ? '1' : '0');
+        if (forSomeoneElse) localStorage.setItem('order_recipient', JSON.stringify({ name: rName, phone: rPhone }));
+        else localStorage.removeItem('order_recipient');
         localStorage.removeItem('order_invoice');
         localStorage.removeItem('order_invoice_info');
         if (data.simulation) {

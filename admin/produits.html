@@ -2495,6 +2495,16 @@ function generateSelectedInvoice() {
   openInvoice([..._invSelection]);
 }
 
+// Facture : adresse de livraison et destinataire (bouquet offert) sous l'en-tête de la commande
+function deliveryTo(o) {
+  if (o.delivery_type !== 'delivery') return '';
+  const a = parseAddress(o.customer_address);
+  const who = [o.recipient_name, o.recipient_phone].filter(Boolean).join(', ');
+  const where = a ? `${a.street}${a.extra ? ', ' + a.extra : ''}, ${a.zip} ${a.city}` : '';
+  if (!who && !where) return '';
+  return `<div style="font-weight:normal;font-size:11px;margin-top:2px;text-transform:none;letter-spacing:normal">Livré à : ${esc([who, where].filter(Boolean).join(' · '))}</div>`;
+}
+
 async function openInvoice(ids) {
   const orders = _invOrders.filter(o => ids.includes(o.id));
   if (!orders.length) return;
@@ -2557,7 +2567,7 @@ async function openInvoice(ids) {
     const dateCmd = o.created_at ? utcDate(o.created_at).toLocaleDateString('fr-FR') : '';
     const creneau = o.date ? `, ${o.delivery_type === 'delivery' ? 'livraison' : 'retrait'} le ${new Date(o.date + 'T12:00:00').toLocaleDateString('fr-FR')}${o.start_time ? ' (' + o.start_time + '–' + o.end_time + ')' : ''}` : '';
     return `
-      <tr class="order-head"><td colspan="5">Commande n°${o.id} du ${dateCmd}${esc(creneau)}</td></tr>
+      <tr class="order-head"><td colspan="5">Commande n°${o.id} du ${dateCmd}${esc(creneau)}${deliveryTo(o)}</td></tr>
       ${(o.items || []).map(i => {
         const opts = optionsText(i) ? `<div class="opts">${esc(optionsText(i))}</div>` : '';
         const rate = Number.isFinite(i.vat_rate) ? i.vat_rate : FALLBACK_VAT_RATE;
@@ -2627,7 +2637,7 @@ async function openInvoice(ids) {
     <div class="partie">
       <h3>Émetteur</h3>
       <div><strong>Fleurs de Nila</strong></div>
-      <div>SAS DAFFODIL, capital de 1 000 €</div>
+      <div>SAS DAFFODIL, capital de 100 €</div>
       <div>3 rue Auguste-Pellet, 30000 Nîmes, France</div>
       <div>Tél : 04 34 39 04 29</div>
       <div>SIRET : 945 057 875 00011 · RCS Nîmes</div>

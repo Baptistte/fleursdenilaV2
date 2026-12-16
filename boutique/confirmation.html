@@ -124,7 +124,7 @@
     const invoiceAsked = localStorage.getItem('order_invoice_sent') === '1';
 
     function clearOrderData() {
-      ['cart', 'order_slot', 'order_email', 'order_note', 'order_number', 'order_token', 'order_invoice_sent']
+      ['cart', 'order_slot', 'order_email', 'order_note', 'order_number', 'order_token', 'order_invoice_sent', 'order_recipient']
         .forEach(k => localStorage.removeItem(k));
     }
 
@@ -149,6 +149,12 @@
       if (orderSlot.address) {
         const a = orderSlot.address;
         html += `<div class="text-gray-400">${a.street}, ${a.zip} ${a.city}</div>`;
+      }
+      let recipient = null;
+      try { recipient = JSON.parse(localStorage.getItem('order_recipient') || 'null'); } catch {}
+      if (orderSlot.mode === 'delivery' && recipient?.phone) {
+        const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        html += `<div class="mt-1">Destinataire : ${recipient.name ? esc(recipient.name) + ' · ' : ''}${esc(recipient.phone)}</div>`;
       }
       if (cart.length) {
         html += `<div class="border-t border-gray-100 mt-3 pt-3 space-y-1">`;
