@@ -116,6 +116,8 @@
 
   <script>
     const params = new URLSearchParams(window.location.search);
+    // Texte saisi par le client (adresse, panier mémorisé) : toujours échappé avant affichage
+    const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const cart = JSON.parse(localStorage.getItem('cart') || '[]');
     const orderSlot = JSON.parse(localStorage.getItem('order_slot') || 'null');
     const email = localStorage.getItem('order_email') || '';
@@ -148,18 +150,17 @@
       html += `<div>${dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}</div>`;
       if (orderSlot.address) {
         const a = orderSlot.address;
-        html += `<div class="text-gray-400">${a.street}, ${a.zip} ${a.city}</div>`;
+        html += `<div class="text-gray-400">${escHtml(a.street)}, ${escHtml(a.zip)} ${escHtml(a.city)}</div>`;
       }
       let recipient = null;
       try { recipient = JSON.parse(localStorage.getItem('order_recipient') || 'null'); } catch {}
       if (orderSlot.mode === 'delivery' && recipient?.phone) {
-        const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        html += `<div class="mt-1">Destinataire : ${recipient.name ? esc(recipient.name) + ' · ' : ''}${esc(recipient.phone)}</div>`;
+        html += `<div class="mt-1">Destinataire : ${recipient.name ? escHtml(recipient.name) + ' · ' : ''}${escHtml(recipient.phone)}</div>`;
       }
       if (cart.length) {
         html += `<div class="border-t border-gray-100 mt-3 pt-3 space-y-1">`;
         cart.forEach(i => {
-          html += `<div class="flex justify-between"><span>${i.name} ×${i.qty}</span><span>${(i.price * i.qty).toFixed(2).replace('.', ',')} €</span></div>`;
+          html += `<div class="flex justify-between"><span>${escHtml(i.name)} ×${i.qty}</span><span>${(i.price * i.qty).toFixed(2).replace('.', ',')} €</span></div>`;
         });
         html += `</div>`;
       }

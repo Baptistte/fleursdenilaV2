@@ -275,6 +275,8 @@
   <script src="delivery-zones.js?v=2"></script>
   <script>
     const API = window.API_URL;
+    // Texte saisi par le client (adresse, panier mémorisé) : toujours échappé avant affichage
+    const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // Seuils de livraison offerte par zone (réglables en admin) : chargés depuis /api/config
     DELIVERY.onConfig(() => renderSummary());
     DELIVERY.loadConfig();
@@ -379,7 +381,7 @@
           : `<div class="text-green-700 text-xs">Livraison offerte</div>`;
       }
       document.getElementById('cart-summary').innerHTML = [
-        ...cart.map(i => `<div class="flex justify-between"><span>${i.name} ×${i.qty}</span><span>${(i.price * i.qty).toFixed(2).replace('.', ',')} €</span></div>`),
+        ...cart.map(i => `<div class="flex justify-between"><span>${escHtml(i.name)} ×${i.qty}</span><span>${(i.price * i.qty).toFixed(2).replace('.', ',')} €</span></div>`),
         deliveryLine
       ].join('');
       document.getElementById('total-display').textContent = total.toFixed(2).replace('.', ',') + ' €';
@@ -395,11 +397,11 @@
         html += `<div>${dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}</div>`;
       }
       if (orderSlot.slotLabel) {
-        html += `<div>Créneau : <strong>${orderSlot.slotLabel}</strong></div>`;
+        html += `<div>Créneau : <strong>${escHtml(orderSlot.slotLabel)}</strong></div>`;
       }
       if (orderSlot.address) {
         const a = orderSlot.address;
-        html += `<div class="mt-1 text-gray-400">${a.street}${a.extra ? ', ' + a.extra : ''}, ${a.zip} ${a.city}</div>`;
+        html += `<div class="mt-1 text-gray-400">${escHtml(a.street)}${a.extra ? ', ' + escHtml(a.extra) : ''}, ${escHtml(a.zip)} ${escHtml(a.city)}</div>`;
       }
       if (orderSlot.reservedUntil) {
         html += `<div class="mt-2 text-xs text-primary">Créneau réservé pour <strong id="hold-countdown" class="tabular-nums">-</strong></div>`;

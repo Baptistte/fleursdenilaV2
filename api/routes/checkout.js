@@ -110,7 +110,8 @@ router.post('/', async (req, res) => {
 
     // Toutes les options du produit doivent être choisies, et chaque choix doit exister
     let unitPrice = product.price;
-    const chosen = item.options || {};
+    const chosen = item.options && typeof item.options === 'object' ? item.options : {};
+    const options_ = {};       // seules les options du produit sont conservées (rien d'autre venant du navigateur)
     const optionLabels = {};   // libellés lisibles (« Format : 30 € ») pour les emails, factures, tournée
     for (const opt of options) {
       const value = chosen[opt.type];
@@ -119,6 +120,7 @@ router.post('/', async (req, res) => {
         return res.status(400).json({ error: `Option manquante ou invalide pour « ${product.name} » (${opt.label}).` });
       }
       unitPrice += choice.priceDelta || 0;
+      options_[opt.type] = choice.value;
       optionLabels[opt.label] = choice.label;
     }
     unitPrice = Math.round(unitPrice * 100) / 100;
@@ -137,7 +139,7 @@ router.post('/', async (req, res) => {
       name: product.name,
       price: unitPrice,
       qty,
-      options: chosen,
+      options: options_,
       options_labels: optionLabels,
       message: typeof item.message === 'string' ? item.message.slice(0, 500) : '',
       // Taux de TVA figé au moment de la vente (ne doit jamais changer

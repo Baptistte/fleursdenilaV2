@@ -211,11 +211,11 @@
       return `
         <div class="flex gap-4 py-6" data-index="${index}">
           <a href="produit.html?id=${item.id}" class="flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 overflow-hidden bg-gray-50 border border-gray-100">
-            <img src="${img}" alt="${item.name}" class="w-full h-full object-cover">
+            <img src="${img}" alt="${escHtml(item.name)}" class="w-full h-full object-cover">
           </a>
           <div class="flex-1 min-w-0">
             <div class="flex justify-between items-start gap-2">
-              <a href="produit.html?id=${item.id}" class="font-display text-xl text-primary hover:opacity-70 transition-opacity leading-tight">${item.name}</a>
+              <a href="produit.html?id=${item.id}" class="font-display text-xl text-primary hover:opacity-70 transition-opacity leading-tight">${escHtml(item.name)}</a>
               <button class="remove-btn flex-shrink-0 text-gray-300 hover:text-primary transition-colors p-1" data-index="${index}" aria-label="Supprimer">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>

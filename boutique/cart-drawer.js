@@ -246,13 +246,13 @@
     itemsEl.innerHTML = cart.map((item, idx) => {
       const opts = escHtml(optionsText(item));
       const imgHtml = item.image
-        ? `<img src="${item.image}" alt="${item.name}" class="cart-item-img">`
+        ? `<img src="${item.image}" alt="${escHtml(item.name)}" class="cart-item-img">`
         : `<div class="cart-item-img-placeholder"><svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01"/></svg></div>`;
       return `
         <div class="cart-item" data-idx="${idx}">
           ${imgHtml}
           <div class="cart-item-info">
-            <div class="cart-item-name">${item.name}</div>
+            <div class="cart-item-name">${escHtml(item.name)}</div>
             ${opts ? `<div class="cart-item-opts">${opts}</div>` : ''}
             ${item.message ? `<div class="cart-item-opts" style="font-style:italic">« ${escHtml(item.message)} »</div>` : ''}
             <div class="cart-item-price">${(item.price * item.qty).toFixed(2).replace('.', ',')} €</div>

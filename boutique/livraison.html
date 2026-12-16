@@ -287,6 +287,8 @@
   <script src="delivery-zones.js?v=2"></script>
   <script>
     const API = window.API_URL;
+    // Texte saisi par le client (adresse, panier mémorisé) : toujours échappé avant affichage
+    const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // Seuils de livraison offerte par zone (réglables en admin) : chargés depuis /api/config
     DELIVERY.onConfig(() => { renderCartSummary(); renderZoneInfo(); });
     DELIVERY.loadConfig();
@@ -357,7 +359,7 @@
       }
 
       document.getElementById('cart-summary').innerHTML = [
-        ...cart.map(i => `<div class="flex justify-between"><span>${i.name} ×${i.qty}</span><span>${(i.price * i.qty).toFixed(2).replace('.', ',')} €</span></div>`),
+        ...cart.map(i => `<div class="flex justify-between"><span>${escHtml(i.name)} ×${i.qty}</span><span>${(i.price * i.qty).toFixed(2).replace('.', ',')} €</span></div>`),
         deliveryLine
       ].join('');
       document.getElementById('total-display').textContent = total.toFixed(2).replace('.', ',') + ' €';
@@ -863,7 +865,7 @@
         <div>${dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}</div>
         <div>Créneau : <strong>${selectedSlotLabel}</strong></div>`;
       if (isDelivery) {
-        recap += `<div class="text-gray-400">${address.street}${address.extra ? ', ' + address.extra : ''}, ${address.zip} ${address.city}</div>`;
+        recap += `<div class="text-gray-400">${escHtml(address.street)}${address.extra ? ', ' + escHtml(address.extra) : ''}, ${escHtml(address.zip)} ${escHtml(address.city)}</div>`;
         recap += delivery > 0
           ? `<div class="text-gray-400">Frais de livraison (${DELIVERY.LABELS[deliveryZone]}) : ${delivery.toFixed(2).replace('.', ',')} €</div>`
           : `<div class="text-green-700 text-xs">Livraison offerte</div>`;
